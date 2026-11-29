@@ -321,7 +321,7 @@
             </button>
 
             <!-- 4. طلبات الدروس -->
-            <button onclick="openRequestsView()" class="col-span-2 p-4 glass-card rounded-3xl hover:border-sky-500 active:scale-[0.98] transition-all flex items-center justify-between text-right relative group cursor-pointer">
+            <button id="dashRequestsBtn" onclick="openRequestsView()" class="col-span-2 p-4 glass-card rounded-3xl hover:border-sky-500 active:scale-[0.98] transition-all flex items-center justify-between text-right relative group cursor-pointer">
               <div class="flex items-center gap-3.5">
                 <div class="relative w-12 h-12 rounded-2xl bg-sky-100 text-sky-800 border border-sky-200 flex items-center justify-center shrink-0 text-2xl">
                   <span id="dashRequestsBadge" class="hidden absolute -top-2 -left-2 min-w-[22px] h-[22px] px-1 bg-red-600 text-white rounded-full text-[11px] font-bold flex items-center justify-center num-font shadow-sm">0</span>
@@ -352,7 +352,7 @@
           </div>
 
           <!-- طلبات الدروس (نسخة تبويب المتابعة) -->
-            <button onclick="openRequestsView()" class="w-full p-4 glass-card rounded-3xl hover:border-sky-500 active:scale-[0.98] transition-all flex items-center justify-between text-right relative group cursor-pointer">
+            <button id="dashRequestsBtn2" onclick="openRequestsView()" class="w-full p-4 glass-card rounded-3xl hover:border-sky-500 active:scale-[0.98] transition-all flex items-center justify-between text-right relative group cursor-pointer">
               <div class="flex items-center gap-3.5">
                 <div class="relative w-12 h-12 rounded-2xl bg-sky-100 text-sky-800 border border-sky-200 flex items-center justify-center shrink-0 text-2xl">
                   <span id="dashRequestsBadge2" class="hidden absolute -top-2 -left-2 min-w-[22px] h-[22px] px-1 bg-red-600 text-white rounded-full text-[11px] font-bold flex items-center justify-center num-font shadow-sm">0</span>
@@ -364,6 +364,21 @@
                 </div>
               </div>
               <span class="w-8 h-8 inline-flex items-center justify-center text-sky-800 bg-sky-100 rounded-xl">
+                <svg class="w-4 h-4 rtl:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.3" d="M9 5l7 7-7 7"/></svg>
+              </span>
+            </button>
+            <button id="dashMergeBtn" onclick="openMergeView()" class="hidden w-full p-4 glass-card rounded-3xl hover:border-sky-500 active:scale-[0.98] transition-all flex items-center justify-between text-right relative group cursor-pointer">
+              <div class="flex items-center gap-3.5">
+                <div class="relative w-12 h-12 rounded-2xl bg-amber-100 text-amber-800 border border-amber-200 flex items-center justify-center shrink-0 text-2xl">
+                  <span id="dashMergeBadge" class="hidden absolute -top-2 -left-2 min-w-[22px] h-[22px] px-1 bg-red-600 text-white rounded-full text-[11px] font-bold flex items-center justify-center num-font shadow-sm">0</span>
+                  🧩
+                </div>
+                <div>
+                  <h3 class="text-base font-extrabold text-slate-900">اقتراحات دمج الدروس</h3>
+                  <p id="dashMergeText" class="text-xs text-slate-500 font-semibold mt-0.5">درسان في الكتاب نفسه والباب نفسه تقريباً</p>
+                </div>
+              </div>
+              <span class="w-8 h-8 inline-flex items-center justify-center text-amber-800 bg-amber-100 rounded-xl">
                 <svg class="w-4 h-4 rtl:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.3" d="M9 5l7 7-7 7"/></svg>
               </span>
             </button>
@@ -1092,6 +1107,15 @@
   </div>
 
   <!-- v1.17.0: course hand-over / deletion request -->
+  <div id="mergeModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-md p-5 max-h-[90vh] overflow-y-auto">
+      <h3 class="text-base font-extrabold text-slate-800 mb-1">اقتراحات دمج الدروس</h3>
+      <p class="text-xs text-slate-500 mb-3">درسان في الكتاب والمقر والصنف نفسه، وبينهما باب واحد أو أقل، ولا طالب في الاثنين. تقرّر المحطة.</p>
+      <div id="mergeList" class="space-y-3"></div>
+      <div class="pt-3"><button type="button" onclick="hideModal('mergeModal')" class="w-full py-2.5 bg-slate-100 text-slate-700 font-medium rounded-xl text-xs cursor-pointer">إغلاق</button></div>
+    </div>
+  </div>
+
   <div id="courseChangeModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
     <div class="bg-white rounded-2xl shadow-xl w-full max-w-md p-5 max-h-[90vh] overflow-y-auto">
       <h3 id="ccTitle" class="text-base font-extrabold text-slate-800 mb-1"></h3>
@@ -1644,7 +1668,7 @@
       AppState.anomalies = response.anomalies || null; setTimeout(anomaliesButton, 1300); if (window.WaslFreshBanner) setTimeout(window.WaslFreshBanner, 1500);   // v1.17.4
       AppState.followUps = response.followUps || []; AppState.fuResults = response.fuResults || null; AppState.fuAgain = response.fuAgain || 2; AppState.absSince = response.absSince || ''; AppState.absenceAlerts = response.absenceAlerts || [];   // v1.17.2
       AppState.pubEdu = response.pubEdu || 0; setTimeout(pubEduButton, 1200);   // v1.17.1: a T3 records his centre's public lessons
-      AppState.coursePeople = response.coursePeople || []; AppState.myCourseChanges = response.myCourseChanges || []; AppState.crMistake = response.crMistake || 'تم إنشاء الدرس بالخطأ على التطبيقة';   // v1.17.0
+      AppState.mergeSuggestions = response.mergeSuggestions || []; setTimeout(refreshMergeTile, 0); AppState.coursePeople = response.coursePeople || []; AppState.myCourseChanges = response.myCourseChanges || []; AppState.crMistake = response.crMistake || 'تم إنشاء الدرس بالخطأ على التطبيقة';   // v1.17.0
       AppState.requestPeople = response.requestPeople || []; AppState.requestTargets = response.requestTargets || null; AppState.canCreateRequest = !!response.canCreateRequest; AppState.requestDue = response.requestDue || [];
       setTimeout(rqDailyPrompt, 1200);
       AppState.requestStats = response.requestStats || null;
@@ -1955,6 +1979,7 @@
         ceoKpi('نسبة الحضور (التعليم)', ceoPctTxt(e.rate), ceoDelta(e.rate, e.ratePrev, ' نقطة'), CEO_COL.edu),
         ceoKpi('الحصص المنعقدة', ceoNum(e.sessions), ceoDelta(e.sessions, e.sessionsPrev, '') + (e.noSessions ? `<br>${e.noSessions} لم تنعقد` : ''), CEO_COL.edu),
         ceoKpi('الطلبة', ceoNum(e.students), `${ceoNum(e.courses)} درساً · ${ceoNum(e.activeTeachers)} مدرساً نشطاً` + (e.unassigned ? `<br>${e.unassigned} بلا درس` : '')),
+        ceoKpi('تحويل طلبات الدروس إلى دروس', rq.conversion && rq.conversion.pct !== null ? ceoPctTxt(rq.conversion.pct) : '—', rq.conversion ? `${rq.conversion.done} من ${rq.conversion.total} طلباً (آخر 90 يوماً)` : '', CEO_COL.edu),
         ceoKpi('طلبات الدروس المفتوحة', ceoNum(rq.open), rq.overdue ? `<span class="text-red-700 font-bold">${rq.overdue} متأخرة</span>` : 'لا متأخرات', rq.overdue ? CEO_COL.bad : CEO_COL.edu),
         ceoKpi('أفراد الأنشطة', ceoNum(a.members), `${a.mapped} من ${a.classes} صفاً مرتبط` + (a.noClass ? `<br>${a.noClass} بلا صف` : ''), CEO_COL.act),
         ceoKpi('حضور الأنشطة', ceoPctTxt(a.rate), `${ceoNum(a.active)} فرداً نشطاً آخر 30 يوماً`, CEO_COL.act)
@@ -3771,7 +3796,7 @@
             <div><div class="text-lg font-black num-font text-slate-900">${rs.open}</div><div class="text-[10px] text-slate-600">مفتوحة</div></div>
             <div><div class="text-lg font-black num-font ${rs.overdue ? 'text-red-700' : 'text-slate-900'}">${rs.overdue}</div><div class="text-[10px] text-slate-600">متأخرة</div></div>
             <div><div class="text-lg font-black num-font text-slate-900">${rs.unassigned}</div><div class="text-[10px] text-slate-600">لم تُسنَد</div></div>
-            <div><div class="text-lg font-black num-font text-emerald-800">${rs.avgDaysToDone === null || rs.avgDaysToDone === undefined ? '—' : rs.avgDaysToDone}</div><div class="text-[10px] text-slate-600">أيام حتى الإدماج</div></div>
+            <div><div class="text-lg font-black num-font text-emerald-800">${rs.conversion && rs.conversion.pct !== null ? rs.conversion.pct + '%' : '—'}</div><div class="text-[10px] text-slate-600">تحويل الطلبات (90 يوماً)</div></div>
           </div></div>`;
       }
       if (AppState.currentUser.accessTier === 'T4') html += `<div class="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-600">${['T4', 'T3', 'T2', 'T1'].filter(t => byTier[t]).map(t => `<span class="px-2 py-1 bg-white border border-slate-200 rounded-lg"><span dir="ltr" class="num-font font-bold">${t}</span> <span class="num-font">${byTier[t]}</span></span>`).join('')}</div>`;
@@ -4551,7 +4576,7 @@
       box.style.cssText = 'position:fixed;inset:0;z-index:104;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;padding:20px';
       box.innerHTML = '<div style="background:#fff;border-radius:22px;padding:18px;max-width:380px;width:100%;font-family:Tajawal,sans-serif;max-height:80vh;overflow:auto">' +
         '<div style="font:800 17px Tajawal,sans-serif;color:#0f172a">طلبات تنتظر متابعتك اليوم (' + due.length + ')</div>' +
-        '<p style="font-size:13px;color:#475569;margin:6px 0 10px;line-height:1.7">تابعها على واتساب، ثم اكتب ما الجديد في كل طلب. تبقى هنا كل يوم حتى يلتحق الطالب بدرس.</p>' +
+        '<p style="font-size:13px;color:#475569;margin:6px 0 10px;line-height:1.7">أبلغ المدرس على واتساب. تبقى الطلبات هنا حتى تسمّي المدرس، وتعود إذا لم تجد المحطة الطالب في أي درس.</p>' +
         due.slice(0, 8).map((r) => '<button type="button" data-rq="' + escapeHtml(r.id) + '" style="display:block;width:100%;text-align:right;margin-bottom:6px;padding:10px 12px;border:1px solid ' + (r.flag ? '#fca5a5' : '#e2e8f0') + ';border-radius:12px;background:' + (r.flag ? '#fef2f2' : '#f8fafc') + ';font:700 14px Tajawal,sans-serif;cursor:pointer">' + escapeHtml(r.name) + '<small style="display:block;font-weight:500;color:#64748b">' + escapeHtml(r.flag || rqDaysText(r.daysOpen)) + '</small></button>').join('') +
         '<div style="display:flex;gap:8px;margin-top:8px"><button type="button" id="rqDailyGo" style="flex:1;padding:11px;border:0;border-radius:12px;background:#0284c7;color:#fff;font:800 14px Tajawal,sans-serif;cursor:pointer">فتح القائمة</button><button type="button" id="rqDailyLater" style="padding:11px 14px;border:1px solid #cbd5e1;border-radius:12px;background:#fff;font:700 14px Tajawal,sans-serif;cursor:pointer">لاحقاً</button></div></div>';
       document.body.appendChild(box);
@@ -4560,6 +4585,9 @@
       box.querySelectorAll('[data-rq]').forEach((b) => { b.onclick = () => { box.remove(); openRequestsView('today'); openRequestDetail(b.dataset.rq); }; });
     }
     function refreshRequestsBadge() {
+      // v1.29.0: the course requests are a T3 / T4 task: T1 and T2 do not see them
+      const seeReq = !!AppState.currentUser && /^T[34]$/.test(AppState.currentUser.accessTier || '');
+      ['dashRequestsBtn', 'dashRequestsBtn2'].forEach(id => { const b = document.getElementById(id); if (b) b.classList.toggle('hidden', !seeReq); });
       const list = AppState.requests || [];
       const actions = list.filter(r => r.needsAction).length;
       const alerts = list.filter(r => r.overdue && r.can && r.can.note).length;
@@ -4612,7 +4640,7 @@
               ${tile('أيام حتى الإدماج (متوسط)', stats.avgDaysToDone, 'bg-emerald-50 border-emerald-200 text-emerald-900')}
               ${tile('أيام حتى أول اتصال (متوسط)', stats.avgDaysToFirstCall, 'bg-amber-50 border-amber-200 text-amber-900')}
             </div>
-            <p class="text-[11px] text-slate-500 leading-relaxed">أُدمج هذا الشهر: <b class="num-font">${stats.doneThisMonth}</b> • بدون إسناد: <b class="num-font">${stats.unassigned}</b> • أقدم طلب مفتوح: <b class="num-font">${stats.oldestOpenDays}</b> يوم • متوسط الإسناد: <b class="num-font">${stats.avgDaysToAssign === null ? '—' : stats.avgDaysToAssign}</b> يوم</p>`;
+            <p class="text-[11px] text-slate-500 leading-relaxed">نسبة التحويل (90 يوماً): <b class="num-font">${stats.conversion && stats.conversion.pct !== null ? stats.conversion.pct + '% (' + stats.conversion.done + ' من ' + stats.conversion.total + ')' : '—'}</b> • أُدمج هذا الشهر: <b class="num-font">${stats.doneThisMonth}</b> • بدون إسناد: <b class="num-font">${stats.unassigned}</b> • أقدم طلب مفتوح: <b class="num-font">${stats.oldestOpenDays}</b> يوم • متوسط الإسناد: <b class="num-font">${stats.avgDaysToAssign === null ? '—' : stats.avgDaysToAssign}</b> يوم</p>`;
         }
         statsEl.classList.remove('hidden'); statsEl.innerHTML = h;
       }
@@ -4749,7 +4777,7 @@
       if (r.flag) actions += `<div class="p-3 rounded-2xl border border-red-300 bg-red-50 text-xs font-extrabold text-red-800">⚑ ${e(r.flag)}</div>`;
       if (c.note) {
         actions += `<div class="p-3 rounded-2xl border ${r.needsUpdate ? 'border-amber-300 bg-amber-50' : 'border-slate-200 bg-slate-50'} space-y-2">
-          <p class="text-xs font-extrabold text-slate-800">${r.updatedToday ? 'تُوبع اليوم ✓ — يمكنك إضافة غيرها' : 'متابعة اليوم'}</p>
+          <p class="text-xs font-extrabold text-slate-800">${r.reopened ? 'أُعيد فتح الطلب: اتصل بالمدرس ثم اكتب ما تقرّر' : (r.assignee ? 'مهمتك منتهية: المحطة تؤكد التحاق الطالب. يمكنك إضافة ملاحظة' : 'سمِّ المدرس المكلّف ثم أبلغه على واتساب')}</p>
           <textarea id="rdNote" rows="2" maxlength="300" placeholder="ما الجديد اليوم؟ (اتصلتُ به، أرسلته إلى…، سيبدأ يوم…)" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs text-slate-900"></textarea>
           <div class="grid grid-cols-2 gap-2">
             <div><label class="block text-[10px] font-bold text-slate-600 mb-0.5">أُرسل إلى</label><select id="rdSentTo" class="w-full px-2 py-2 bg-white border border-slate-300 rounded-xl text-[11px] text-slate-900"></select></div>
@@ -4758,6 +4786,10 @@
           <button type="button" data-action="req-note" class="w-full py-2.5 bg-sky-600 hover:bg-sky-500 text-white text-xs font-extrabold rounded-xl cursor-pointer">حفظ المتابعة</button>
           ${c.cancel ? `<button type="button" data-action="req-status" data-status="${RQ.CANCEL}" class="w-full py-2 bg-white hover:bg-slate-200 text-slate-600 border border-slate-300 text-[11px] font-extrabold rounded-xl cursor-pointer">✖ إغلاق دون إدماج (اكتب السبب أعلاه)</button>` : ''}
         </div>`;
+      }
+      if (c.note && r.assignee) {
+        const wa = 'السلام عليكم، سُمّيتَ للتكفّل بالطالب ' + r.name + ' (هاتف ' + r.phone + ')' + [r.city, r.level ? 'مستوى ' + r.level : '', r.courseType].filter(Boolean).map(x => ' — ' + x).join('') + '. المرجو الاتصال به وضمّه إلى أحد دروسك.';
+        actions += `<a href="https://wa.me/?text=${encodeURIComponent(wa)}" target="_blank" rel="noopener" class="block w-full py-3 text-center bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold rounded-xl text-sm">📲 أبلغ المدرس ${e(r.assignee)} على واتساب</a>`;
       }
       if (c.place) actions += `<button type="button" data-action="req-place" class="w-full py-3 bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold rounded-xl text-sm cursor-pointer">✅ إدماج الطالب في درس</button>`;
       box.innerHTML = `
@@ -5624,6 +5656,60 @@
       showModal('editCourseModal');
     }
     function closeEditCourseModal() { hideModal('editCourseModal'); }
+    // v1.30.0: two courses that could be one: the T3 proposes, the station decides
+    function mergeHidden() { try { return JSON.parse(localStorage.getItem('waslMergeHide') || '{}'); } catch (e) { return {}; } }
+    function mergeVisible() {
+      const hide = mergeHidden(), now = Date.now();
+      return (AppState.mergeSuggestions || []).filter(x => !(hide[x.key] && now - hide[x.key] < 90 * 864e5));
+    }
+    function refreshMergeTile() {
+      const b = document.getElementById('dashMergeBtn'); if (!b) return;
+      const list = mergeVisible(), isT3 = !!AppState.currentUser && AppState.currentUser.accessTier === 'T3';
+      b.classList.toggle('hidden', !isT3 || !list.length);
+      const bd = document.getElementById('dashMergeBadge'); if (bd) { bd.textContent = list.length; bd.classList.toggle('hidden', !list.length); }
+    }
+    function mergeSide(x, on) {
+      return '<label class="flex items-start gap-2 p-2 rounded-xl border ' + (on ? 'border-emerald-400 bg-emerald-50' : 'border-slate-200') + ' text-xs cursor-pointer">'
+        + '<input type="radio" name="mg_%K%" value="' + escapeHtml(x.code) + '"' + (on ? ' checked' : '') + ' class="mt-1">'
+        + '<span><b class="num-font">' + escapeHtml(x.code) + '</b> · ' + escapeHtml(x.teacher || '') + '<br><span class="text-slate-500">' + escapeHtml([x.day, x.timing].filter(Boolean).join(' ')) + ' · ' + x.members + ' طلاب · آخر ما شُرح: ' + escapeHtml(x.topic || '—') + '</span></span></label>';
+    }
+    function openMergeView() { renderMergeList(); showModal('mergeModal'); }
+    function renderMergeList() {
+      const box = document.getElementById('mergeList'), list = mergeVisible();
+      if (!list.length) { box.innerHTML = '<p class="text-xs text-slate-500">لا اقتراحات الآن.</p>'; return; }
+      box.innerHTML = list.map((x, i) => '<div class="border border-slate-200 rounded-2xl p-3 space-y-2" data-mk="' + escapeHtml(x.key) + '">'
+        + '<div class="text-sm font-extrabold text-slate-800">' + escapeHtml(x.book) + ' · ' + escapeHtml(x.venue) + '</div>'
+        + '<div class="text-[11px] text-slate-500">' + x.total + ' طلاب في الدرسين (الحد ' + x.max + ') · ' + (x.gap ? 'بينهما باب واحد' : 'في الباب نفسه') + '</div>'
+        + '<div class="text-[11px] font-bold text-slate-600">اختر الدرس الذي يبقى:</div>'
+        + (mergeSide(x.keep, true) + mergeSide(x.close, false)).split('%K%').join(i)
+        + '<textarea class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs" rows="2" placeholder="سبب الدمج (مثلاً: الدرسان في الباب نفسه وعدد الطلاب قليل)"></textarea>'
+        + '<div class="flex gap-2"><button type="button" class="flex-1 py-2 bg-olive-700 text-white font-bold rounded-xl text-xs cursor-pointer" onclick="sendMerge(' + i + ')">اقترح الدمج</button>'
+        + '<button type="button" class="px-3 py-2 bg-slate-100 text-slate-700 rounded-xl text-xs cursor-pointer" onclick="hideMerge(' + i + ')">ليس الآن</button></div></div>').join('');
+    }
+    function hideMerge(i) {
+      const x = mergeVisible()[i]; if (!x) return;
+      const h = mergeHidden(); h[x.key] = Date.now(); try { localStorage.setItem('waslMergeHide', JSON.stringify(h)); } catch (e) { /* kept for this visit only */ }
+      AppState.mergeHiddenNow = (AppState.mergeHiddenNow || {}); AppState.mergeHiddenNow[x.key] = true;
+      renderMergeList(); refreshMergeTile();
+    }
+    let mergeBusy = false;
+    async function sendMerge(i) {
+      if (mergeBusy) return;
+      const x = mergeVisible()[i]; if (!x) return;
+      const card = document.querySelector('#mergeList [data-mk="' + (window.CSS && CSS.escape ? CSS.escape(x.key) : x.key) + '"]');
+      const keep = (card.querySelector('input[type=radio]:checked') || {}).value, close = keep === x.keep.code ? x.close.code : x.keep.code;
+      const note = (card.querySelector('textarea').value || '').trim();
+      if (note.length < 3) { showToast('اكتب سبب الدمج باختصار', 'error'); return; }
+      mergeBusy = true; showLoading('جارٍ إرسال الطلب...');
+      try {
+        const res = await callBackend({ action: 'requestCourseMerge', keep: keep, close: close, note: note });
+        if (res && res.success) {
+          AppState.mergeSuggestions = (AppState.mergeSuggestions || []).filter(y => y.key !== x.key);
+          renderMergeList(); refreshMergeTile(); showToast(res.message || 'أُرسل الطلب', 'success');
+        } else if (!(res && res.code === 'SESSION_EXPIRED')) showToast((res && res.error) || 'تعذر الإرسال', 'error');
+      } catch (e) { showToast('تعذر الإرسال', 'error'); }
+      finally { mergeBusy = false; hideLoading(); }
+    }
     // v1.17.0: hand-over / deletion of a course, sent to the station for a decision
     function crPendingOf(code) { return (AppState.myCourseChanges || []).find(r => sameCode(r.courseCode, code) && r.status === 'قيد المراجعة') || null; }
     function crRefresh(code) {

@@ -2,7 +2,8 @@
  * bundle.js — the sealed, signed packages that travel between phones and the master station.
  *
  *   outer (what a relay or a camera sees):  { v, k, id, from, to, epk, iv, ct }
- *     k   = "B" changes from a phone, "R" master reply to a phone, "E" enrollment reply
+ *     k   = "V" a preview of a phone's updates, sealed for a supervisor's phone (never for the station),
+ *           "B" changes from a phone, "R" master reply to a phone, "E" enrollment reply
  *     ct  = AES-GCM ciphertext, readable only with the recipient's private key; the header
  *           (v, k, id, from, to) is bound to it, so it cannot be altered or swapped.
  *   inner (after opening):                  { b: "<body JSON>", s: "<signature>" }
@@ -45,7 +46,7 @@
     if (o.k === 'P') return parsePack(o);
     if (keys !== 'ct,epk,from,id,iv,k,to,v') throw new BundleError('FORMAT', 'Unexpected fields');
     if (ACCEPTED_FORMATS.indexOf(o.v) === -1) throw new BundleError('VERSION', 'Unsupported bundle format ' + o.v);
-    if (['B', 'R', 'E'].indexOf(o.k) === -1) throw new BundleError('FORMAT', 'Unknown bundle kind');
+    if (['B', 'R', 'E', 'V'].indexOf(o.k) === -1) throw new BundleError('FORMAT', 'Unknown bundle kind');
     for (const f of ['id', 'from', 'to']) if (typeof o[f] !== 'string' || !ID_RE.test(o[f])) throw new BundleError('FORMAT', 'Bad ' + f);
     for (const f of ['epk', 'iv', 'ct']) if (typeof o[f] !== 'string' || !/^[A-Za-z0-9_-]+$/.test(o[f])) throw new BundleError('FORMAT', 'Bad ' + f);
     return o;
@@ -89,12 +90,14 @@
 
   // ---- pack: an open envelope holding sealed bundles and replies, so one person can carry many
   const MAX_ITEMS = 1000;
-  function makePack({ from, name, items, receipt, acked }) {
-    return JSON.stringify({ v: FORMAT, k: 'P', id: newId('p'), from: from || 'master', name: String(name || '').slice(0, 60), items: items || [], receipt: receipt || null, acked: acked || [] });
+  function makePack({ from, name, items, receipt, acked, settled }) {
+    const o = { v: FORMAT, k: 'P', id: newId('p'), from: from || 'master', name: String(name || '').slice(0, 60), items: items || [], receipt: receipt || null, acked: acked || [] };
+    if (settled && settled.length) o.settled = settled;   // v1.31.0: bundles fully accepted: the sender clears them without waiting for a reply
+    return JSON.stringify(o);
   }
   function parsePack(o) {
     const keys = Object.keys(o).sort().join(',');
-    if (keys !== 'acked,from,id,items,k,name,receipt,v') throw new BundleError('FORMAT', 'Bad pack');
+    if (keys !== 'acked,from,id,items,k,name,receipt,v' && keys !== 'acked,from,id,items,k,name,receipt,settled,v') throw new BundleError('FORMAT', 'Bad pack');
     if (o.v !== FORMAT) throw new BundleError('VERSION', 'Unsupported format');
     if (typeof o.from !== 'string' || !(o.from === 'master' || ID_RE.test(o.from)) || typeof o.id !== 'string' || !ID_RE.test(o.id)) throw new BundleError('FORMAT', 'Bad pack');
     if (typeof o.name !== 'string' || !Array.isArray(o.items) || o.items.length > MAX_ITEMS || !Array.isArray(o.acked) || o.acked.length > 5000) throw new BundleError('FORMAT', 'Bad pack');
@@ -102,8 +105,12 @@
       if (!it || typeof it !== 'object' || typeof it.t !== 'string' || it.t.length > 4 * 1024 * 1024) throw new BundleError('FORMAT', 'Bad pack item');
       if (it.n !== undefined && (typeof it.n !== 'string' || it.n.length > 60)) throw new BundleError('FORMAT', 'Bad pack item');
       if (it.r !== undefined && (!Array.isArray(it.r) || it.r.length > 50 || it.r.some((x) => typeof x !== 'string' || !ID_RE.test(x)))) throw new BundleError('FORMAT', 'Bad pack route');
+      // v1.44.0: the app update, once per pack: its versions and the phones that keep it (to install it or carry it)
+      if (it.w !== undefined && (!Array.isArray(it.w) || it.w.length > 3000 || it.w.some((x) => typeof x !== 'string' || !ID_RE.test(x)))) throw new BundleError('FORMAT', 'Bad pack item');
+      if ((it.u !== undefined && (typeof it.u !== 'string' || it.u.length > 40)) || (it.v !== undefined && (typeof it.v !== 'string' || it.v.length > 40))) throw new BundleError('FORMAT', 'Bad pack item');
     });
     if (o.acked.some((x) => typeof x !== 'string' || !ID_RE.test(x))) throw new BundleError('FORMAT', 'Bad pack');
+    if (o.settled !== undefined && (!Array.isArray(o.settled) || o.settled.length > 5000 || o.settled.some((x) => typeof x !== 'string' || !ID_RE.test(x)))) throw new BundleError('FORMAT', 'Bad pack');
     if (o.receipt !== null && (typeof o.receipt !== 'object' || !Array.isArray(o.receipt.bundles) || o.receipt.bundles.length > MAX_ITEMS)) throw new BundleError('FORMAT', 'Bad receipt');
     return o;
   }

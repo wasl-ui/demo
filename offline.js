@@ -75,6 +75,7 @@
     #offAreaHint .note{background:#f0fdf4;border:1px solid #bbf7d0;border-radius:14px;padding:10px 12px;font-size:12.5px;line-height:1.8}
     #offAreaHint .ob{display:block;width:100%;padding:10px;border:0;border-radius:12px;background:#eef2f0;color:#1e382b;font-weight:800;font-family:inherit;cursor:pointer}
     #offLayer .warn{background:#fffbeb;border:1px solid #fde68a;border-radius:14px;padding:10px 12px;font-size:12.5px;line-height:1.8;color:#78350f}
+    #offLayer .stay{background:#fffbeb;border:2px solid #f59e0b;border-radius:16px;padding:14px 12px;margin:10px 0;font-size:16px;font-weight:900;line-height:1.6;color:#78350f;text-align:center}
     #offLayer .err{background:#fef2f2;border:1px solid #fecaca;border-radius:14px;padding:10px 12px;font-size:12.5px;color:#7f1d1d;margin-top:8px}
     #offLayer .code{font-size:38px;font-weight:900;letter-spacing:5px;text-align:center;direction:ltr;padding:12px;background:#fffbeb;border:2px dashed #f59e0b;border-radius:16px;margin:10px 0;font-family:'Plus Jakarta Sans',sans-serif}
     #offLayer .row{display:flex;gap:8px}#offLayer .row>*{flex:1}
@@ -95,7 +96,16 @@
     #offLayer .evc b{font-size:15px}#offLayer .evc small{display:block;color:#64748b;font-size:12px;margin-top:3px}
     #offLayer .evp{display:flex;align-items:center;gap:8px;border-bottom:1px solid #f1f5f9;padding:9px 2px}
     #offLayer .evp .n{flex:1;font-weight:700;font-size:14px}#offLayer .evp .n small{display:block;font-weight:500;color:#64748b;font-size:11.5px}
-    #offFresh{display:block;width:100%;text-align:right;font:700 12px Tajawal,sans-serif;border-radius:12px;padding:8px 12px;margin:0 0 12px;cursor:pointer;border:1px solid}
+    /* v1.41.6: the ⓘ of the phone's own screens, drawn like the app's (one thin ring, no white disc) */
+    .itipo>[role=button]{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;margin:-4px -3px;border:0;background:transparent;font-size:0;line-height:0;cursor:pointer;user-select:none;border-radius:999px;vertical-align:middle;-webkit-tap-highlight-color:transparent}
+    .itipo>[role=button]::before{content:'i';display:flex;align-items:center;justify-content:center;width:18px;height:18px;box-sizing:border-box;border-radius:50%;border:1.5px solid #94a3b8;color:#64748b;font:italic 700 11.5px/1 Georgia,'Times New Roman',serif}
+    #offFresh{display:block;width:100%;text-align:right;font:700 11.5px/1.5 Tajawal,sans-serif;border-radius:10px;padding:5px 10px;margin:0 0 8px;cursor:pointer;border:1px solid}   /* v1.41.5: smaller */
+    #offFresh.off{display:none}
+    #offFresh.round{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;border-width:1.5px}   /* v1.46.0: the round, one action */
+    #offFresh.round .rt{flex:1;display:flex;flex-direction:column;gap:2px}
+    #offFresh.round .rt b{font:800 15px/1.4 Tajawal,sans-serif}
+    #offFresh.round .rt small{font:600 12.5px/1.5 Tajawal,sans-serif;opacity:.9}
+    #offFresh.round .rb{color:#fff;border-radius:999px;padding:7px 14px;font:800 13px/1.2 Tajawal,sans-serif;white-space:nowrap}
     body.offBlur #appShell main,body.offBlur #offDock{filter:blur(9px);pointer-events:none;user-select:none}
     #offBlurNote{position:fixed;left:16px;right:16px;top:30%;z-index:80;background:#fff;border:1px solid #fecaca;border-radius:18px;padding:18px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.18);font-family:Tajawal,sans-serif}
     #offBlurNote .ob{display:block;width:100%;padding:13px;border-radius:14px;border:0;font-weight:900;font-size:14px;cursor:pointer;background:#1e382b;color:#fff;font-family:inherit}
@@ -109,6 +119,7 @@
     #offDock.n4 button svg{width:18px;height:18px;flex:0 0 auto}
     #userTier{display:none !important}   /* v1.22.0: roles are in «حسابي», in words */
     #logoutBtn{display:none !important}
+    #notificationBellBtn,#supervisorAlertBanner{display:none !important}   /* v1.40.5: in «متابعة» */
     body.offDocked #appShell{padding-bottom:76px}
     body.offDocked #appShell main{padding-bottom:calc(110px + env(safe-area-inset-bottom)) !important}   /* v1.21.8: the last cards above the dock */
     body.offDocked #floatingSaveBar{bottom:84px!important}
@@ -145,7 +156,7 @@
     layer.scrollTop = 0;
     return layer;
   }
-  function close() { stopWidgets(); if (layer) { layer.remove(); layer = null; } }
+  function close() { stopWidgets(); if (layer) { layer.remove(); layer = null; } if (window.WaslFreshBanner) setTimeout(window.WaslFreshBanner, 300); }   // v1.46.0: the round's card follows what was just done
   // Android back (v1.15): a screen of this layer with a × closes like a tap on ×; one without (a required step) stays
   window.WaslOfflineBack = () => {
     if (!layer) return false;
@@ -170,7 +181,7 @@
   function bindFile(kind, text) {
     const name = fileName(kind);
     $('#offSave').onclick = () => saveFile(name, text);
-    const net = $('#offNet'); if (net) net.onclick = () => sendByCroc(name, text);
+    const net = $('#offNet'); if (net) net.onclick = () => (crocIn() ? crocSendIn(name, text) : sendByCroc(name, text));   // v1.43.0: inside the app
   }
   // v1.18.1: over the internet with croc (getcroc.com, croc's own web page): the file is saved, croc opens, the person
   // picks the file and gives the croc code phrase to whoever receives it. The file stays sealed: croc cannot read it.
@@ -209,6 +220,133 @@
       <div id="offErr" class="err" style="display:none"></div>`);
     $('#offX').onclick = close;
     $('#offCrocOpen').onclick = () => { try { window.open(CROC, '_blank', 'noopener'); } catch (e) { /* none */ } };
+  }
+  // ---------------------------------------------------------------- v1.43.0: from afar, inside the app (Android app only)
+  // The shell opens connections to croc's relays and nothing else (see android-shell CrocTcp.java); croc.js is croc's own
+  // protocol. The file stays sealed as before: croc cannot read it. Without the shell (browser), the croc page as before.
+  const crocIn = () => !!(window.WaslCroc && WaslCroc.available && WaslCroc.available());
+  const awake = (on) => { try { if (window.WaslNative && WaslNative.keepAwake) WaslNative.keepAwake(!!on); } catch (e) { /* none */ } };
+  function crocWhy(e, phase) {
+    const m = String((e && e.message) || e || '');
+    if (e && e.name === 'AbortError') return '';
+    if (/rate limit/i.test(m)) return 'خدمة الإرسال مشغولة الآن. أعد المحاولة بعد دقائق.';
+    if (phase === 'auth') return 'الكلمات غير صحيحة، أو انقطع الاتصال. تأكّد من الكلمات، ثم أعد المحاولة.';
+    if (/relay connection|connect|refused|closed/i.test(m) && phase !== 'transfer') return 'تعذّر الاتصال. تأكّد من الاتصال بالإنترنت، ثم أعد المحاولة.';
+    return 'انقطع الإرسال قبل أن يكتمل. أعد المحاولة.';
+  }
+  const pctOf = (d, t) => (t ? Math.min(100, Math.floor((100 * d) / t)) : 0);
+  // v1.43.1: 1 the words, nothing connected yet (he may leave the app to send them); 2 «أرسلتُ الكلمات»: the app
+  // connects and waits, «don't leave this screen»; trying again keeps the same words
+  // v1.43.2: a small icon on «نسخ الكلمات» (two sheets), a tick once copied
+  const COPY_ICON = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15H4.5A1.5 1.5 0 0 1 3 13.5v-9A1.5 1.5 0 0 1 4.5 3h9A1.5 1.5 0 0 1 15 4.5V5"/></svg>';
+  const COPIED_ICON = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  function crocSendIn(name, text, code) {
+    stopWidgets();
+    code = code || WaslCroc.newCode();
+    show(`<button class="x" id="offX">×</button><h2>إرسال عن بعد</h2>
+      <p style="margin:10px 0 0;font-weight:800">أرسل هذه الكلمات إلى الشخص:</p>
+      <div class="code" id="offCrocCode" style="font-size:24px;letter-spacing:1px"></div>
+      <button class="ob l" id="offCrocCopy" style="margin:0;display:flex;align-items:center;justify-content:center;gap:7px">${COPY_ICON}<span>نسخ الكلمات</span></button>
+      <p style="font-size:12.5px;color:#475569;margin:10px 0 0">برسالة أو مكالمة، ثم ارجع إلى هنا.</p>
+      <button class="ob" id="offCrocSent">أرسلتُ الكلمات</button>`);
+    $('#offCrocCode').textContent = code.replace(/-/g, ' - ');
+    $('#offX').onclick = close;
+    $('#offCrocCopy').onclick = async () => { try { await navigator.clipboard.writeText(code); $('#offCrocCopy').innerHTML = COPIED_ICON + '<span>نُسخت</span>'; } catch (e) { /* the words stay on screen */ } };
+    $('#offCrocSent').onclick = () => crocSendGo(name, text, code);
+  }
+  // tries: silent new attempts after a failure (2 at most), same words: a relay keeps a room whose waiting side was
+  // cut, so the first new attempt meets that dead side and fails at once; the next one gets a fresh room
+  function crocSendGo(name, text, code, wrong, tries) {
+    tries = tries || 0;
+    stopWidgets();
+    const ac = new AbortController();
+    show(`<button class="x" id="offX">×</button><h2>إرسال عن بعد</h2>
+      <div class="stay" id="offCrocStay">لا تخرج من هذه الشاشة حتى يصل الملف.</div>
+      <div id="offCrocState" class="note">جارٍ الاتصال…</div>
+      <div id="offCrocWrong" class="warn" style="margin-top:8px;${wrong ? '' : 'display:none'}">كتب الطرف الآخر كلمات غير صحيحة. يمكنه أن يكتبها من جديد، وما زلتَ في الانتظار.</div>
+      <p id="offCrocWords" style="font-size:12.5px;color:#475569;margin:8px 0 0">الكلمات: <b dir="ltr"></b></p>
+      <div id="offErr" class="err" style="display:none"></div>
+      <button class="ob" id="offCrocAgain" style="display:none">إعادة المحاولة</button>
+      <p id="offCrocSame" style="display:none;font-size:12.5px;color:#475569;margin:6px 0 0;text-align:center">بالكلمات نفسها، لا داعي لإرسالها من جديد.</p>
+      <button class="ob" id="offCrocDone" style="display:none">تمّ</button>`);
+    $('#offCrocWords b').textContent = code.replace(/-/g, ' ');
+    const state = (t, ok) => { const e = $('#offCrocState'); if (e) { e.textContent = t; e.style.background = ok ? '#f0fdf4' : ''; e.style.color = ok ? '#166534' : ''; } };
+    const hide = (...ids) => ids.forEach((i) => { const e = $(i); if (e) e.style.display = 'none'; });
+    $('#offX').onclick = () => { ac.abort(); awake(false); close(); };
+    $('#offCrocAgain').onclick = () => crocSendGo(name, text, code);
+    $('#offCrocDone').onclick = () => { awake(false); close(); };
+    let phase = 'relay';
+    awake(true);
+    WaslCroc.send({ text, name, code, signal: ac.signal,
+      onPhase: (p) => {
+        if (p === 'waiting') { phase = 'wait'; state('في انتظار أن يكتب الكلمات عنده…'); }
+        if (p === 'connected') { phase = 'transfer'; state('جارٍ الإرسال…'); }
+      },
+      onProgress: (d, t) => { if (phase === 'transfer') state('جارٍ الإرسال… ' + pctOf(d, t) + '٪'); },
+    }).then(() => {
+      awake(false);
+      if (!$('#offCrocState')) return;   // closed
+      hide('#offCrocStay', '#offCrocWords', '#offCrocWrong');
+      state('✓ وصل الملف إلى الطرف الآخر.', true);
+      $('#offCrocDone').style.display = 'block';
+    }, (e) => {
+      awake(false);
+      if (!$('#offCrocState') || ac.signal.aborted) return;   // closed
+      // the other typed wrong words (the 2nd or 3rd): this side waits again by itself, same words
+      if (/PAKE/i.test(String((e && e.message) || ''))) return crocSendGo(name, text, code, true);
+      if (tries < 2 && !/rate limit/i.test(String((e && e.message) || ''))) {
+        return setTimeout(() => { if ($('#offCrocState') && !ac.signal.aborted) crocSendGo(name, text, code, wrong, tries + 1); }, 800);
+      }
+      const why = crocWhy(e, phase === 'wait' ? 'transfer' : phase);
+      if (!why) return;
+      hide('#offCrocStay', '#offCrocWrong', '#offCrocState');
+      errBox('لم يُرسل الملف. ' + why);
+      $('#offCrocAgain').style.display = 'block'; $('#offCrocSame').style.display = 'block';
+    });
+  }
+  const CROC_RX_WAIT = 5 * 60 * 1000;   // v1.43.1: the receiver may type the words first; he waits 5 minutes (1 before)
+  function crocReceiveIn(done) {
+    stopWidgets();
+    let ac = null;
+    show(`<button class="x" id="offX">×</button><h2>استلام عن بعد</h2>
+      <p>اكتب الكلمات الثلاث التي وصلتك، كما هي:</p>
+      <input id="offCrocWords" dir="ltr" placeholder="river moon apple" autocomplete="off" autocapitalize="off" spellcheck="false" style="width:100%;box-sizing:border-box;padding:12px;border-radius:14px;border:1px solid #cbd5e1;font-size:17px;text-align:center">
+      <div class="row" style="margin-top:8px"><button class="ob" id="offCrocGo">استلام</button><button class="ob l" id="offCrocPaste">لصق</button></div>
+      <div class="stay" id="offCrocStay" style="display:none">لا تخرج من هذه الشاشة حتى يصل الملف.</div>
+      <div id="offCrocState" class="note" style="display:none"></div>
+      <div id="offErr" class="err" style="display:none"></div>`);
+    const inp = $('#offCrocWords');
+    const state = (t) => { const e = $('#offCrocState'); if (e) { e.textContent = t; e.style.display = t ? 'block' : 'none'; } const w = $('#offCrocStay'); if (w) w.style.display = t ? 'block' : 'none'; };
+    $('#offX').onclick = () => { if (ac) ac.abort(); awake(false); close(); };
+    $('#offCrocPaste').onclick = async () => { try { inp.value = await navigator.clipboard.readText(); } catch (e) { inp.focus(); errBox('اضغط مطوّلاً على الخانة ثم «لصق».'); } };
+    $('#offCrocGo').onclick = () => {
+      const raw = String(inp.value || '');
+      const link = /[?&]code=([^&#\s]+)/.exec(raw);
+      const code = WaslCroc.normalizeCode(link ? decodeURIComponent(link[1]) : raw);
+      const e0 = $('#offErr'); if (e0) e0.style.display = 'none';
+      if (!/^[a-z]+(-[a-z]+){2,3}$/.test(code)) return errBox('اكتب الكلمات الثلاث كما وصلتك، بالحروف اللاتينية.');
+      ac = new AbortController();
+      let phase = 'relay', found = false;
+      const lost = setTimeout(() => { if (!found && ac) { phase = 'nobody'; ac.abort(); } }, CROC_RX_WAIT);   // nobody sending with these words
+      $('#offCrocGo').disabled = true; inp.disabled = true;
+      state('جارٍ الاتصال…'); awake(true);
+      WaslCroc.receive({ code, signal: ac.signal,
+        onStatus: (t) => {   // «Authenticating» comes at once, sender there or not: found once the channels open
+          if (/Waiting for sender/i.test(t)) { phase = 'wait'; state('في انتظار المرسل…'); }
+          if (/Authenticating/i.test(t)) { phase = 'auth'; state('في انتظار المرسل…'); }
+          if (/Opening|Receiving|file list|Review/i.test(t)) { phase = 'transfer'; found = true; state('جارٍ الاستلام…'); }
+        },
+        onProgress: (d, t) => { phase = 'transfer'; found = true; state('جارٍ الاستلام… ' + pctOf(d, t) + '٪'); },
+      }).then((r) => {
+        clearTimeout(lost); awake(false);
+        done(String(r.text || '').trim());
+      }, (e) => {
+        clearTimeout(lost); awake(false);
+        if (!$('#offCrocGo')) return;   // closed
+        $('#offCrocGo').disabled = false; inp.disabled = false; state('');
+        errBox(phase === 'nobody' ? 'لم يصل شيء. تأكّد من الكلمات، واطلب من المرسل أن يضغط «أرسلتُ الكلمات».' : (crocWhy(e, phase) || 'توقّف الاستلام.'));
+      });
+    };
   }
   // and receiving from afar: 1 the words received, 2 the receiving page, 3 the file it downloaded
   function crocReceive(done) {
@@ -274,6 +412,8 @@
     };
   }
   // ---- PIN rules shown while typing (the phone checks them again when saving)
+// v1.40.7: no <button> and no <div> inside: an ⓘ may sit in a paragraph or a button card without breaking the page
+const itipO = (t) => '<span class="itipo"><span role="button" tabindex="0" aria-label="معلومة" onclick="event.stopPropagation();var p=this.nextElementSibling;p.style.display=p.style.display===\'block\'?\'none\':\'block\'" >ⓘ</span><span class="note" style="display:none;margin-top:6px">' + t + '</span></span>';
   const PIN_RULE = '8 أرقام على الأقل، أو كلمة سر من 10 أحرف فأكثر.';
   const PIN_RULE_STRONG = '12 حرفاً على الأقل، فيها حروف.';
   const pinOk = (v, strong) => (strong ? v.length >= 12 && /[^0-9]/.test(v) : /^\d{8,}$/.test(v) || (v.length >= 10 && /[^0-9]/.test(v)));
@@ -339,7 +479,7 @@
 
   // ---------------------------------------------------------------- sync
   const REASONS = { 'action not allowed': 'عملية غير مسموحة', 'bad payload': 'بيانات غير صالحة', 'refused after review': 'رفضتها الإدارة بعد المراجعة' };
-  const ACTIONS = { actClassAbsNote: 'سبب انقطاع', undoAdd: 'إزالة إضافة خاطئة', saveAttendance: 'تسجيل حضور', addStudent: 'إضافة طالب', updateStudent: 'تحيين طالب', createCourse: 'فتح درس', updateCourse: 'تعديل درس', updateCourseBook: 'تغيير الكتاب', moveStudent: 'نقل طالب', requestDeletion: 'طلب إزالة', suggestNameChange: 'اقتراح اسم', markNoSession: 'درس لم ينعقد', clearNoSession: 'إلغاء «لم ينعقد»', markFeedSeen: 'قراءة التنبيهات', createRequest: 'طلب درس', assignRequest: 'إسناد طلب', setRequestStatus: 'حالة طلب', addRequestNote: 'ملاحظة', placeRequest: 'إدماج طلب', logFollowUp: 'متابعة', requestDetails: 'طلب تفاصيل', spotDecision: 'اعتماد فوري', evCreate: 'مناسبة جديدة', evMark: 'تسجيل في مناسبة', evNew: 'شخص جديد في مناسبة', evGuests: 'عدد الضيوف' };
+  const ACTIONS = { actClassAbsNote: 'متابعة غياب الصف', undoAdd: 'إزالة إضافة خاطئة', saveAttendance: 'تسجيل حضور', addStudent: 'إضافة طالب', updateStudent: 'تحيين طالب', createCourse: 'فتح درس', updateCourse: 'تعديل درس', updateCourseBook: 'تغيير الكتاب', moveStudent: 'نقل طالب', requestDeletion: 'طلب إزالة', suggestNameChange: 'اقتراح اسم', markNoSession: 'درس لم ينعقد', clearNoSession: 'إلغاء «لم ينعقد»', markFeedSeen: 'قراءة التنبيهات', createRequest: 'طلب درس', assignRequest: 'إسناد طلب', setRequestStatus: 'حالة طلب', addRequestNote: 'ملاحظة', placeRequest: 'إدماج طلب', logFollowUp: 'متابعة', requestDetails: 'طلب تفاصيل', spotDecision: 'اعتماد فوري', evCreate: 'مناسبة جديدة', evMark: 'تسجيل في مناسبة', evNew: 'شخص جديد في مناسبة', evGuests: 'عدد الضيوف' };
   async function openSync() {
     let info, st;
     try { info = await rpc('info'); st = await rpc('status'); } catch (e) { return; }
@@ -349,28 +489,31 @@
       ${st.inTransit ? '<div class="note">تحييناتك مع <b>' + esc(st.inTransit.by) + '</b>.</div>' : ''}
       <button class="ob" id="offSend">📤 إرسال</button>
       <button class="ob" id="offRead">📥 استلام</button>
+      <button class="ob l" id="offBoard" style="display:none"></button>
       <button class="ob l" id="offCarried" style="display:none"></button>
       <button class="ob l" id="offDetails" style="display:none"></button>`);
     $('#offX').onclick = close;
+    boardData().then((B) => { const b = $('#offBoard'); if (!b || !B) return; b.textContent = '📋 جدول استلام التحيينات' + (B.todo.length ? ' (' + B.todo.length + ' متبقّون)' : ' ✓'); b.style.display = 'block'; if (B.todo.length) { b.style.background = '#fef3c7'; b.style.color = '#92400e'; } b.onclick = openBoard; }).catch(() => {});
     rpc('carriedReplies').then((cr) => { const b = $('#offCarried'); if (!b || !cr || !cr.people.length) return; const n = cr.people.filter((p) => p.pending).length;
-      b.textContent = '📬 تسليم ما جاء لزملائي' + (n ? ' (' + n + ')' : ''); b.style.display = 'block'; if (n) { b.style.background = '#fef3c7'; b.style.color = '#92400e'; } b.onclick = openCarried; }).catch(() => {});
+      b.textContent = '📬 تسليم التحيينات لمن أتابعهم' + (n ? ' (' + n + ')' : ''); b.style.display = 'block'; if (n) { b.style.background = '#fef3c7'; b.style.color = '#92400e'; } b.onclick = openCarried; }).catch(() => {});
     // T4: a course's member list for 14 days; A3 / A4: the programs summary and lists for 14 days
     rpc('details').then((d) => { if (d && (d.canCourse || d.canClass || d.prog)) { const b = $('#offDetails'); if (b) { b.textContent = detailsTitle(d); b.style.display = 'block'; b.onclick = openDetails; } } }).catch(() => {});
-    $('#offSend').onclick = async () => {
-      try {
-        const b = await rpc('makeBundle');
-        show(`<button class="x" id="offX">×</button><h2>إرسال تحييناتك</h2><p>اختر طريقة الإرسال:</p>${WAYS}
-          <button class="ob" id="offRead">التالي: استلام</button>`);
-        $('#offX').onclick = close;
-        bindWays('send', b.text);
-        $('#offRead').onclick = receive;
-      } catch (e) { alert(msgOf(e)); }
-    };
+    $('#offSend').onclick = sendMine;
     $('#offRead').onclick = receive;
+  }
+  async function sendMine() {
+    try {
+      const b = await rpc('makeBundle');
+      show(`<button class="x" id="offX">×</button><h2>إرسال تحييناتك</h2><p>اختر طريقة الإرسال:</p>${WAYS}
+        <button class="ob" id="offRead">التالي: استلام</button>`);
+      $('#offX').onclick = close;
+      bindWays('send', b.text);
+      $('#offRead').onclick = receive;
+    } catch (e) { alert(msgOf(e)); }
   }
   // ---------------------------------------------------------------- programs summary & details on request
   const pct = (v) => (v === null || v === undefined ? '—' : Math.round(v) + '٪');
-  const small = (n) => (n === null || n === undefined || n > 30 ? '—' : n);
+  const small = (n) => (n === null || n === undefined || n > 60 ? '—' : n);   // v1.40.8: the 60 rule
   const KIND = { course: 'الدرس ', class: 'الصف ', pub: 'الدرس العام ', area: 'القائمة الكاملة لأفراد الصفوف التي تحت إشرافك' };
   const dayOf = (iso) => esc(String(iso || '').slice(0, 10));
   async function openDetails() {
@@ -478,10 +621,9 @@
     a4Bind(card, key);
   }
   // right under the class picker, where the count is read (else above the list)
-  function a4Place(card, box) {
-    const pick = document.getElementById('actClassList');
-    if (pick && pick.parentNode) { card.style.marginTop = '10px'; pick.parentNode.insertBefore(card, pick.nextSibling); }
-    else box.parentNode.insertBefore(card, box);
+  function a4Place(card, box) {   // v1.41.0: under the bar of «الصفوف» (the class menu is inside that bar, which stays at the top)
+    const at = document.getElementById('actResultCount') || box;
+    card.style.marginTop = '10px'; at.parentNode.insertBefore(card, at);
   }
   function a4Bind(card, key) {
     card.querySelectorAll('.offA4Go').forEach((b) => { b.style.cssText = 'display:block;width:100%;margin-top:8px;padding:11px;border:0;border-radius:14px;background:#1e382b;color:#fff;font:800 14px Tajawal,sans-serif;cursor:pointer'; });
@@ -498,6 +640,61 @@
   function detailsTitle(d) { return d.prog ? 'ملخص البرامج' : 'طلب قائمة أعضاء درس'; }
   function courseName(d, code) { const c = (d.courseDir || []).find((x) => x.code === code); return c ? (c.book || 'درس') + ' — ' + c.teacher : code; }
   function labelOf(classes, key) { const c = (classes || []).find((x) => x.key === key); return c ? c.label : key; }
+
+
+  // v1.32.0: «جدول الاستلام»: who to collect from, who is done for this round (cooldown), who is late
+  const CYCLE = 7;
+  const daysSince = (t) => (t ? Math.floor((Date.now() - (typeof t === 'number' ? t : new Date(t).getTime())) / 86400e3) : null);
+  async function boardData() {
+    // v1.46.0: the people the station names for this phone (those who report to it, both chains), and the round's days
+    const R = await roundNow();
+    if (R && R.sp) {
+      const D = SyncPlan.days(R.sp.plan), now = Date.now(), seen = new Set(), rows = [];
+      const got = {}; (R.sp.collected || []).forEach((x) => { const k = String(x.name || '').trim(); if (k) got[k] = Math.max(got[k] || 0, x.at || 0); });
+      R.sp.plan.chains.filter((c) => c.level >= 2 && (c.collect || []).length).forEach((c) => {
+        const due = SyncPlan.lastDue(now, D[c.level - 2]), nxt = SyncPlan.nextDue(now, D[c.level - 2]);
+        c.collect.forEach((p) => {
+          if (seen.has(p.email)) return; seen.add(p.email);
+          const tg = got[String(p.name || '').trim()] || 0, ts = Date.parse((R.sp.plan.last || {})[String(p.email || '').toLowerCase()] || '') || 0;
+          const dc = tg ? daysSince(tg) : null, ds = ts ? daysSince(ts) : null, ages = [dc, ds].filter((x) => x !== null);
+          const done = Math.max(tg, ts) >= due;
+          rows.push({ name: p.name, enrolled: true, age: ages.length ? Math.min.apply(null, ages) : null, dc, ds, via: tg && tg >= ts ? 'me' : ts ? 'station' : '', count: 0, done, late: !done && now - due >= 7 * 86400e3, next: Math.max(1, Math.round((nxt - now) / 86400e3)) });
+        });
+      });
+      if (rows.length) {
+        rows.sort((a, b) => (a.done - b.done) || (b.late - a.late) || String(a.name).localeCompare(String(b.name), 'ar'));
+        return { rows, todo: rows.filter((r) => !r.done), total: rows.length };
+      }
+    }
+    const A = typeof AppState !== 'undefined' && AppState.anomalies, all = (A && A.people) || [];
+    if (!all.length) return null;
+    // collect from the people just below me: if there are T2s in my team (I am a T3) it is them, else everyone
+    const group = all.some((p) => p.tier === 'T2') ? all.filter((p) => p.tier === 'T2') : all;
+    let cr = { people: [] }; try { cr = await rpc('carriedReplies'); } catch (e) { /* none */ }
+    const mine = {}; cr.people.forEach((p) => { if (p.name) mine[p.name] = p; });
+    const rows = group.map((p) => {
+      const got = mine[p.name] || null, dc = got && got.collected ? daysSince(got.collected) : null, ds = daysSince(p.last);
+      const ages = [dc, ds].filter((x) => x !== null), age = ages.length ? Math.min.apply(null, ages) : null;
+      const via = dc !== null && (ds === null || dc <= ds) ? 'me' : ds !== null ? 'station' : '';
+      return { name: p.name, tier: p.tier, enrolled: p.enrolled !== false, age, dc, ds, via, count: got ? got.count : 0, done: age !== null && age < CYCLE, late: age === null || age >= 2 * CYCLE, next: age === null ? 0 : Math.max(0, CYCLE - age) };
+    }).sort((a, b) => (a.done - b.done) || ((b.late - a.late)) || (b.age === null ? 1 : a.age === null ? -1 : b.age - a.age) || String(a.name).localeCompare(String(b.name), 'ar'));
+    return { rows, todo: rows.filter((r) => !r.done), total: rows.length };
+  }
+  async function openBoard() {
+    const B = await boardData();
+    if (!B) return openSync();
+    const state = (r) => r.done
+      ? '<span style="color:#166534">✓ ' + (r.via === 'me' ? 'استلمتُ منه' + (r.dc === 0 ? ' اليوم' : ' منذ ' + dayWord(r.dc)) + (r.count > 1 ? ' (' + (r.count - 0) + ' تحيينات)' : '') : 'وصل المحطة' + (r.ds === 0 ? ' اليوم' : ' منذ ' + dayWord(r.ds))) + '</span><br><small style="color:#64748b">الاستلام التالي بعد ' + dayWord(Math.max(1, r.next)) + '</small>'
+      : r.age === null ? '<span style="color:#991b1b">لم أستلم منه بعد</span>'
+      : '<span style="color:' + (r.late ? '#991b1b' : '#92400e') + '">حان الاستلام — آخر مرة منذ ' + dayWord(r.age) + '</span>';
+    show(`<button class="x" id="offX">×</button><h2>جدول استلام التحيينات</h2>
+      <div class="note" style="${B.todo.length ? '' : 'background:#f0fdf4;color:#166534'}">${B.todo.length ? 'تمّ استلام ' + (B.total - B.todo.length) + ' من ' + B.total + '. المتبقّون: <b>' + B.todo.slice(0, 6).map((r) => esc(r.name)).join('، ') + (B.todo.length > 6 ? '…' : '') + '</b>' : 'انتهت جولة هذا الأسبوع ✓ (' + B.total + ' من ' + B.total + ')'}</div>
+      ${B.rows.map((r) => '<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid #f1f5f9"><div style="font-size:13px"><b>' + esc(r.name) + '</b><div style="font-size:12px">' + state(r) + '</div></div>' +
+        (r.done ? '<span style="color:#94a3b8;font-size:12px;white-space:nowrap">⏳ ' + dayWord(Math.max(1, r.next)) + '</span>' : '<button class="ob" style="width:auto;margin:0;padding:9px 16px" data-recv="1">استلام</button>') + '</div>').join('')}
+      <button class="ob l" id="offBack">رجوع</button>`);
+    $('#offX').onclick = close; $('#offBack').onclick = openSync;
+    document.querySelectorAll('#offLayer [data-recv]').forEach((b) => { b.onclick = receive; });
+  }
 
   // v1.17.4: the collection round: who I collected from, and when each one last reached the station
   function collectedLog() { try { return JSON.parse(localStorage.getItem('offCollected') || '{}') || {}; } catch (e) { return {}; } }
@@ -520,8 +717,7 @@
       (p.pending ? 'وصله جديد، وينتظر أن تسلّمه إياه' : p.replies ? 'سلّمتَه يوم ' + d(p.delivered) : 'لم يصله جديد بعد. يظهر هنا بعد مزامنتك') + '</div></div>' +
       (p.replies ? '<button class="ob' + (p.pending ? '' : ' l') + '" style="width:auto;margin:0;padding:9px 14px" data-dev="' + esc(p.device) + '" data-name="' + esc(p.name) + '">' + (p.pending ? 'سلّمه الآن' : 'سلّمه مرة أخرى') + '</button>' : '') + '</div></div>';
     const pend = cr.people.filter((p) => p.pending), rest = cr.people.filter((p) => !p.pending);
-    show(`<button class="x" id="offX">×</button><h2>تسليم ما جاء لزملائي</h2>
-      <p>أخذتَ ملفات من زملاء لا يصلهم الإنترنت. عندما يصلهم جديد، تسلّمه لهم هنا.</p>
+    show(`<button class="x" id="offX">×</button><h2>تسليم التحيينات لمن أتابعهم</h2>
       ${pend.length ? '<h2 style="font-size:14px;margin-top:12px">ينتظرون منك (' + pend.length + ')</h2>' + pend.map(row).join('') : '<div class="note">لا شيء تسلّمه الآن.</div>'}
       ${rest.length ? '<h2 style="font-size:14px;margin-top:12px">الآخرون</h2>' + rest.map(row).join('') : ''}
       <button class="ob l" id="offBack">رجوع</button>`);
@@ -552,14 +748,16 @@
     };
     widgets.push(QRUI.scanner($('#offScan'), done, { allowSingle: false }));
     $('#offFile').onclick = () => fileInput(done);
-    $('#offNetRx').onclick = () => crocReceive(done);
+    $('#offNetRx').onclick = () => (crocIn() ? crocReceiveIn(done) : crocReceive(done));   // v1.43.0: inside the app
   }
   async function collectDone(text) {
     try {
       const c = await rpc('collect', text);
       noteCollected(c.name);
       const back = await rpc('packFor', c.from, c.bundles);
-      show(`<button class="x" id="offX">×</button><h2>استُلمت تحيينات ${esc(c.name)}</h2>
+      if (c.views && typeof refreshLiveBackend === 'function') { try { refreshLiveBackend(true); } catch (e) { /* none */ } }   // v1.33.0: the screens show the new attendance now
+      show(`<button class="x" id="offX">×</button><h2>✓ استُلمت تحيينات ${esc(c.name)}</h2>
+        ${c.views ? '<div class="note" style="background:#f0fdf4;color:#166534">ظهر الحضور والمتابعة في شاشاتك الآن.</div>' : ''}
         <p>أعطِ ${esc(c.name)} ردّه: يضغط «استلام» ثم يمسح الرمز أو يقرأ الملف.</p>
         ${WAYS}<div class="row"><button class="ob" id="offNext">التالي: شخص آخر</button><button class="ob l" id="offOk">انتهيت</button></div>`);
       $('#offX').onclick = close; $('#offOk').onclick = openSync; $('#offNext').onclick = receive;
@@ -570,18 +768,18 @@
     try {
       const x = await rpc('applyIncoming', text);
       const r = x.mine;
-      const upd = r && r.update ? await applyUpdate(r.update) : null;   // v1.28.0
+      const upd = r && r.update ? await applyUpdate(r.update) : x.update ? await applyUpdate(x.update) : null;   // v1.28.0; v1.44.0: once in the pack
       show(`<h2>تم</h2>
         ${r ? `<p>قُبل: <b>${r.accepted}</b>${r.rejected.length ? ' — لم يُقبل: <b>' + r.rejected.length + '</b>' : ''}${r.held.length ? ' — للمراجعة: <b>' + r.held.length + '</b>' : ''}</p>` : ''}
         ${updateNote(upd)}
         ${x.inTransit ? '<div class="note">تحييناتك مع <b>' + esc(x.inTransit.by) + '</b>.</div>' : ''}
         ${x.mineError ? '<div class="err">' + esc(MSG[x.mineError] || x.mineError) + '</div>' : ''}
-        ${!r && !x.inTransit && !x.carriedDown && !x.mineError ? '<p>لا جديد لك في هذا الرمز.</p>' : ''}
+        ${!r && !upd && !x.inTransit && !x.carriedDown && !x.mineError ? '<p>لا جديد لك في هذا الرمز.</p>' : ''}
         ${r && r.rejected.length ? '<div class="err">لم يُقبل:<ul>' + r.rejected.map((y) => '<li>' + esc(ACTIONS[y.action] || y.action) + ': ' + esc(REASONS[y.reason] || y.reason) + '</li>').join('') + '</ul></div>' : ''}
         ${r && r.flagged.some((f) => /newer edit kept/.test(f.reason)) ? '<div class="warn">بعض تعديلاتك كانت أقدم من تعديل آخر على الخانة نفسها: بقي التعديل الأحدث.</div>' : ''}
         <button class="ob" id="offOk">حسناً</button>`);
       { const rs = $('#offRestart'); if (rs) rs.onclick = () => location.reload(); }
-      $('#offOk').onclick = () => { close(); if (r && typeof refreshLiveBackend === 'function') refreshLiveBackend(true); updateBadge(); setTimeout(freshBanner, 1200); const wb = $('#offWatchBtn'); if (wb) wb.remove(); addWatchButton(); areaBanner(); };
+      $('#offOk').onclick = () => { close(); if (r && typeof refreshLiveBackend === 'function') refreshLiveBackend(true); updateBadge(); setTimeout(freshBanner, 1200); addWatchButton(); areaBanner(); };
     } catch (e) { errBox(msgOf(e)); setTimeout(receive, 2500); }
   }
   async function updateBadge() {
@@ -750,7 +948,7 @@
       <div class="sum">${esc(e.date)} — ${evWhere(e)}<br>الحاضرون: <b>${Math.max(c.present, e.present)}</b> — شاركوا: <b>${Math.max(c.part, e.part)}</b> — غير مسجلين من قبل: <b>${Math.max(c.newcomers, e.newcomers)}</b>
         <br><small style="color:#64748b">من قائمتك هنا: ${L.marks.length}</small></div>
       ${L.canMark && L.open ? `<div class="row" style="align-items:flex-end"><div><label>عدد الضيوف (غير الأعضاء)</label><input id="evGuests" type="number" min="0" max="5000" dir="ltr" value="${e.guests || 0}"></div><div style="flex:0 0 90px"><button class="ob l" id="evGuestsGo">حفظ</button></div></div>
-        <label>ابحث في قائمتك: الاسم أو الهاتف</label><input id="evQ" autocomplete="off" value="${esc(q)}"><div id="evHits"></div>` : (L.open ? '' : '<div class="note">مرّ أكثر من 30 يوماً على المناسبة: لا تُعدَّل.</div>')}
+        <label>ابحث في قائمتك: الاسم أو الهاتف</label><input id="evQ" autocomplete="off" value="${esc(q)}"><div id="evHits"></div>` : (L.open ? '' : itipO('مرّ أكثر من 30 يوماً على المناسبة: لا تُعدَّل.'))}
       <div id="offErr" class="err" style="display:none"></div><div id="evMsg" class="note" style="display:none"></div>
       <h2 style="font-size:14px;margin-top:14px">المسجّلون من قائمتك (${L.marks.length})</h2><div id="evMarked"></div>
       ${L.canNew && L.open ? `<details style="margin-top:12px"><summary style="cursor:pointer;font-weight:800;color:#1e382b">شخص غير موجود في قائمتك: إضافته بالاسم والهاتف</summary>
@@ -884,7 +1082,7 @@
       ${init.canEditAct ? '<div style="display:flex;gap:6px"><button class="ob g" id="plNew" style="flex:1">+ نشاط</button><button class="ob l" id="plAll" style="flex:1">' + (plState.all ? 'الأشهر القادمة فقط' : 'السنة كاملة') + '</button></div>' : ''}
       ${groups.length ? groups.map((g) => '<div class="pld' + (g.d === today ? ' today' : '') + '" id="pld-' + esc(g.d) + '"><b>' + esc(plDay(g.d)) + '</b> <small>' + esc(plHijri(g.d)) + '</small>' + (g.d === today ? ' <span class="chip" style="background:#e0f2fe;color:#0369a1">اليوم</span>' : '') + '</div>' + g.l.map(card).join('')).join('')
         : '<div class="note">لا شيء في المخطط لهذه الفترة.</div>'}
-      <div class="note" style="margin-top:10px">النشاط الذي ليس في هذه القائمة لا يُسجَّل له حضور. أبلغ المسؤول ليضيفه إلى الأنشطة السنوية.</div>`);
+      <div style="margin-top:10px">${itipO('النشاط الذي ليس في هذه القائمة لا يُسجَّل له حضور. أبلغ المسؤول ليضيفه إلى الأنشطة السنوية.')}</div>`);
     $('#offX').onclick = close;
     const bindF = (id, k) => { if ($(id)) $(id).onchange = () => { plState.f[k] = $(id).value; drawPlan(); }; };
     bindF('#plC', 'centre'); bindF('#plK', 'cls'); bindF('#plS', 'side');
@@ -937,10 +1135,10 @@
     const has = (c) => (c === 'الفرع' ? x.branch || x.centres.indexOf('الفرع') !== -1 : x.centres.indexOf(c) !== -1);
     show(`<button class="x" id="offX">×</button><h2>${it ? 'تعديل نشاط' : 'نشاط جديد'} — <span style="color:${PL_COL[side]}">${PL_SIDE[side]}</span></h2>
       <label>النوع</label><select id="plT">${init.types[side].map((t) => '<option' + (t === x.type ? ' selected' : '') + '>' + esc(t) + '</option>').join('')}${init.types[side].indexOf(x.type) === -1 ? '<option selected>' + esc(x.type) + '</option>' : ''}</select>
-      <label>العنوان (اختياري)</label><input id="plTi" maxlength="120" value="${esc(x.title)}">
+      <label>العنوان</label><input id="plTi" maxlength="120" value="${esc(x.title)}">
       <div style="display:flex;gap:6px"><div style="flex:1"><label>من</label><input id="plF" type="date" dir="ltr" value="${esc(x.from)}"></div><div style="flex:1"><label>إلى</label><input id="plTo" type="date" dir="ltr" value="${esc(x.to)}"></div></div>
       <small id="plH" style="color:#475569"></small>
-      <label>الوقت (اختياري)</label><input id="plTm" maxlength="30" value="${esc(x.time)}" placeholder="18:00">
+      <label>الوقت</label><input id="plTm" maxlength="30" value="${esc(x.time)}" placeholder="18:00">
       <label>الفئة</label><select id="plCat">${['الكل', 'رجال', 'نساء'].map((c) => '<option value="' + c + '"' + (c === x.category ? ' selected' : '') + '>' + (c === 'الكل' ? 'رجال ونساء' : c) + '</option>').join('')}</select>
       <label>المقرات</label><div class="plchips" id="plCs">${cs.map((c) => '<label><input type="checkbox" value="' + esc(c) + '"' + (has(c) ? ' checked' : '') + '> ' + esc(c === 'الفرع' ? 'الفرع كله' : c) + '</label>').join('')}</div>
       <label>المستويات (لا شيء = الكل)</label><div class="plchips" id="plLv">${[1, 2, 3, 4, 5, 6, 7].map((n) => '<label><input type="checkbox" value="' + n + '"' + (x.levels.indexOf(n) !== -1 ? ' checked' : '') + '> ' + n + '</label>').join('')}<label><input type="checkbox" id="plKid"${x.kids ? ' checked' : ''}> أطفال</label><label><input type="checkbox" id="plYo"${x.youth ? ' checked' : ''}> شباب</label></div>
@@ -986,19 +1184,86 @@
   // ---------------------------------------------------------------- v1.17.4: «لم يتم التحيين منذ…» and blur after 90 days
   const FRESH_WARN = 8, FRESH_RED = 31, FRESH_BLUR = 90;
   const dayWord = (n) => n === 1 ? 'يوم' : n === 2 ? 'يومين' : n <= 10 ? n + ' أيام' : n + ' يوماً';
+  // v1.46.0: the weekly round: ONE thing to do at a time, at the top of the app; a popup once a day; a weekly
+  // notification (Android app). The station sets the days and each phone's place (shared/syncplan.js).
+  async function roundNow() {
+    if (!window.SyncPlan || AS) return null;
+    let sp = null; try { sp = await rpc('syncPlan'); } catch (e) { return null; }
+    if (!sp || !sp.plan) return null;
+    const approvals = typeof waslPendingApprovals === 'function' ? waslPendingApprovals() : 0;
+    const a = SyncPlan.next(sp.plan, { now: Date.now(), given: sp.given, collected: sp.collected, repliesToHand: sp.repliesToHand, handTo: sp.handTo, carrying: sp.carrying, approvals });
+    return { sp, a };
+  }
+  function roundText(a) {
+    const few = (l) => l.slice(0, 3).join('، ') + (l.length > 3 ? '…' : '');
+    if (a.kind === 'collect') return { t: 'استلم تحيينات فريقك', s: 'بقي ' + a.people.length + ': ' + few(a.people), b: 'استلام' };
+    if (a.kind === 'give') return { t: 'حان وقت إرسال التحيينات 🕊️', s: a.approvals ? 'لديك ' + a.approvals + ' طلبات تنتظر موافقة الإدارة.' : '', b: 'إرسال' };   // v1.46.2: the title alone
+    if (a.kind === 'station') return { t: 'موعد المحطة', s: (a.carrying ? 'معك تحيينات ' + a.carrying + ' من فريقك. ' : '') + 'أرِ المحطة رمزك، ثم امسح رمزها.', b: 'إرسال' };
+    if (a.kind === 'handBack') return { t: 'أرسل الردود إلى فريقك', s: few(a.people) + ' — عن بعد أو وجهاً لوجه.', b: 'تسليم' };
+    return null;
+  }
+  function roundDo(a) {
+    if (a.kind === 'collect') return openBoard();
+    if (a.kind === 'give' || a.kind === 'station') return sendMine();
+    if (a.kind === 'handBack') return openCarried();
+    return openSync();
+  }
+  function roundReminders(sp) {
+    try {
+      if (!(window.WaslNative && WaslNative.setReminders)) return;
+      const txt = SyncPlan.reminders(sp.plan).map((r) => [r.wd, r.h, r.m, String(r.text).replace(/[\r\n]+/g, ' ')].join(',')).join('\n');
+      if (localStorage.getItem('waslRoundRem') === txt) return;
+      WaslNative.setReminders(txt); localStorage.setItem('waslRoundRem', txt);
+    } catch (e) { /* the card is still there */ }
+  }
   async function freshBanner() {
     let st, d; try { st = await rpc('status'); d = await rpc('details'); } catch (e) { return; }
     const main = document.querySelector('#appShell main');
     if (!st || !st.lastSync || !main || (d && d.admin) || window.WaslNoFresh) return;
-    const days = Math.max(0, Math.floor((Date.now() - new Date(st.lastSync).getTime()) / 86400e3));
+    // v1.32.0: the station no longer answers every update: «sent» counts too, the confirmation comes with the next pack
+    const lastAny = st.lastSent && new Date(st.lastSent) > new Date(st.lastSync) ? st.lastSent : st.lastSync;
+    const unconfirmed = lastAny === st.lastSent && lastAny !== st.lastSync && st.pending > 0;
+    const days = Math.max(0, Math.floor((Date.now() - new Date(lastAny).getTime()) / 86400e3));
     window.WaslFresh = { days, last: st.lastSync };
     let el = $('#offFresh');
-    if (!el) { el = document.createElement('button'); el.id = 'offFresh'; el.type = 'button'; el.onclick = openSync; main.insertBefore(el, main.firstChild); }
-    const c = days >= FRESH_RED ? ['#fef2f2', '#991b1b', '#fecaca'] : days >= FRESH_WARN ? ['#fffbeb', '#92400e', '#fde68a'] : ['#f0fdf4', '#166534', '#bbf7d0'];
-    el.style.background = c[0]; el.style.color = c[1]; el.style.borderColor = c[2];
-    const appr = typeof waslPendingApprovals === 'function' ? waslPendingApprovals() : 0;
-    el.innerHTML = (days === 0 ? 'تمّ التحيين اليوم' : 'لم يتم التحيين منذ ' + dayWord(days)) + (days >= FRESH_WARN ? ' — اضغط للمزامنة' : '') +
-      (appr && days >= 2 ? '<br><span style="color:#991b1b">لديك ' + appr + ' طلبات تنتظر موافقة الإدارة: أرسل تحييناتك.</span>' : '');
+    if (!el) { el = document.createElement('button'); el.id = 'offFresh'; el.type = 'button'; main.insertBefore(el, main.firstChild); }
+    const R = await roundNow();
+    if (R) {   // v1.46.0: the round: one action, or nothing at all
+      roundReminders(R.sp);
+      const a = R.a, tx = roundText(a);
+      el.classList.toggle('round', !!tx);
+      el.classList.toggle('off', !tx);
+      if (tx) {
+        const c = a.late >= 14 ? ['#fef2f2', '#991b1b', '#fca5a5'] : a.late >= 7 ? ['#fffbeb', '#92400e', '#fcd34d'] : ['#ecfdf5', '#065f46', '#6ee7b7'];
+        el.style.background = c[0]; el.style.color = c[1]; el.style.borderColor = c[2];
+        const sub = (tx.s ? esc(tx.s) + ' ' : '') + (a.late >= 7 ? '(متأخر ' + dayWord(a.late) + ')' : '');
+        el.innerHTML = '<span class="rt"><b>' + esc(tx.t) + '</b>' + (sub.trim() ? '<small>' + sub.trim() + '</small>' : '') + '</span><span class="rb" style="background:' + c[1] + '">' + esc(tx.b) + '</span>';
+        el.onclick = () => roundDo(a);
+        const today = new Date().toISOString().slice(0, 10);
+        if (!layer && localStorage.getItem('waslRoundPop') !== today) {   // once a day: what to do today
+          localStorage.setItem('waslRoundPop', today);
+          show(`<button class="x" id="offX">×</button><h2>المطلوب منك اليوم</h2>
+            <div class="note" style="background:${c[0]};color:${c[1]};border:1px solid ${c[2]};font-size:15px"><b>${esc(tx.t)}</b>${tx.s ? '<br><small>' + esc(tx.s) + '</small>' : ''}</div>
+            <button class="ob" id="offRoundGo">${esc(tx.b)}</button><button class="ob l" id="offRoundLater">لاحقاً</button>`);
+          $('#offX').onclick = close; $('#offRoundLater').onclick = close; $('#offRoundGo').onclick = () => roundDo(a);
+        }
+      }
+    } else {
+      el.classList.remove('round');
+      el.onclick = openSync;
+      const c = days >= FRESH_RED ? ['#fef2f2', '#991b1b', '#fecaca'] : days >= FRESH_WARN ? ['#fffbeb', '#92400e', '#fde68a'] : ['#ffffff', '#334155', '#e2e8f0'];
+      el.style.background = c[0]; el.style.color = c[1]; el.style.borderColor = c[2];
+      const appr = typeof waslPendingApprovals === 'function' ? waslPendingApprovals() : 0;
+      // v1.41.5: shown only when there is something to do — late (8 days and more), requests waiting for the
+      // station, updates to collect from the team; «تمّ التحيين اليوم» alone is no longer shown
+      const late = days >= FRESH_WARN, waitAppr = appr && days >= 2;
+      const lines = [];
+      if (late) lines.push((unconfirmed ? 'أرسلتَ تحييناتك منذ ' + dayWord(days) + ' <small>(بانتظار تأكيد الوصول)</small>' : 'لم يتم التحيين منذ ' + dayWord(days)) + ' — اضغط للمزامنة');
+      if (waitAppr) lines.push('<span style="color:#991b1b">لديك ' + appr + ' طلبات تنتظر موافقة الإدارة: أرسل تحييناتك.</span>');
+      el.innerHTML = lines.join('<br>') + '<span id="offFreshBoard"></span>';
+      el.classList.toggle('off', !lines.length);
+      boardData().then((B) => { const sp = $('#offFreshBoard'); if (sp && B && B.todo.length) { sp.innerHTML = (lines.length ? '<br>' : '') + '<span style="color:#92400e">📋 حان استلام تحيينات ' + B.todo.length + ' من فريقك</span>'; el.classList.remove('off'); } }).catch(() => {});
+    }
     const blur = days >= FRESH_BLUR;
     document.body.classList.toggle('offBlur', blur);
     let note = $('#offBlurNote');
@@ -1011,7 +1276,7 @@
   window.WaslFreshBanner = freshBanner;
 
   // ---------------------------------------------------------------- v1.18.3: the account sheet (tap the icon next to the name)
-  const APP_VERSION = '1.30.0-202611282134';
+  const APP_VERSION = '1.47.0-202612041033';
   const FB_EVERY = 14 * 86400e3;   // the question comes back every 2 weeks
   const fbKey = () => 'fbLast:' + String((typeof AppState !== 'undefined' && AppState.currentUser && AppState.currentUser.email) || '').toLowerCase();
   const fbDue = () => { const t = Number(localStorage.getItem(fbKey()) || 0); return Date.now() - t >= FB_EVERY; };
@@ -1024,6 +1289,7 @@
   }
   function fbWeekly() {   // one short reminder per period, the day the dot appears
     if (!fbDue()) return;
+    if (layer || document.querySelector('.modal:not(.hidden), [id$="Modal"]:not(.hidden)')) { setTimeout(fbWeekly, 15000); return; }   // v1.40.6: never over an open screen
     const k = fbKey() + ':toast', t = Number(localStorage.getItem(k) || 0);
     if (Date.now() - t < FB_EVERY) return;
     try { localStorage.setItem(k, String(Date.now())); } catch (e) { /* none */ }
@@ -1041,7 +1307,7 @@
         <button type="button" data-a="لا" class="fbA" style="flex:1;padding:10px;border-radius:14px;border:1px solid #cbd5e1;background:#f8fafc;font-size:22px;cursor:pointer">👎</button></div>
       <div id="offFbMore" style="display:none;margin-top:10px">
         <div style="display:flex;align-items:flex-end;gap:8px">
-          <textarea id="offFbNote" rows="1" maxlength="1000" placeholder="ما الذي يمكن تحسينه؟ (اختياري)" style="flex:1;resize:none;padding:10px 14px;border:1px solid #cbd5e1;border-radius:22px;font:inherit;font-size:14px;max-height:120px"></textarea>
+          <textarea id="offFbNote" rows="1" maxlength="1000" placeholder="ما الذي يمكن تحسينه؟" style="flex:1;resize:none;padding:10px 14px;border:1px solid #cbd5e1;border-radius:22px;font:inherit;font-size:14px;max-height:120px"></textarea>
           <button type="button" id="offFbSend" aria-label="إرسال" style="width:46px;height:46px;flex:0 0 46px;border-radius:50%;border:0;background:#25d366;color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" style="transform:scaleX(-1)"><path d="M2.01 21 23 12 2.01 3 2 10l15 2-15 2z"/></svg></button></div>
         <div id="offFbErr" style="display:none;color:#b91c1c;font-size:12px;margin-top:6px"></div></div>`;
@@ -1254,60 +1520,124 @@
   }
   // ---------------------------------------------------------------- «متابعة الفريق» (T3, A3): red flags only
   const sinceTxt = (n) => (n === null || n === undefined ? 'لا شيء بعد' : n === 0 ? 'اليوم' : n === 1 ? 'منذ يوم' : n === 2 ? 'منذ يومين' : 'منذ ' + n + (n <= 10 ? ' أيام' : ' يوماً'));
+  // v1.40.5: one place, «متابعة», in the bottom bar: the station's red flags (T3, A3, A4), the team alerts and the
+  // courses with no attendance this week (T2, T3, T4). It replaces the header flag, the bell and «تنبيهات».
+  let followBusy = false;
   async function addWatchButton() {
-    let d; try { d = await rpc('details'); } catch (e) { return; }
-    const w = d && d.watch; if (!w || $('#offWatchBtn')) return;
-    const sync = $('#offSyncBtn'); if (!sync || !sync.parentNode) return;
-    const b = document.createElement('button'); b.id = 'offWatchBtn'; b.type = 'button'; b.title = w.act && w.act.tier === 'A4' ? 'لوحة البرامج' : 'متابعة تحت إشرافي';
-    b.className = sync.className;
-    b.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/></svg><span id="offWatchBadge"></span>';
-    b.style.position = 'relative';
-    sync.parentNode.insertBefore(b, sync);
-    const red = (w.edu ? w.edu.red : 0) + (w.act ? w.act.red : 0);
-    const bd = $('#offWatchBadge');
-    if (red) { bd.textContent = red > 30 ? '+' : String(red); bd.style.cssText = 'position:absolute;top:2px;left:2px;min-width:16px;height:16px;border-radius:8px;background:#dc2626;color:#fff;font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;padding:0 3px'; }
-    b.onclick = openWatch;
+    if (followBusy) return; followBusy = true;
+    try {
+      let d = null; try { d = await rpc('details'); } catch (e) { d = null; }
+      const w = d && d.watch, A = typeof AppState !== 'undefined' ? AppState : null;
+      const wk = (A && A.weekMissing) || [], an = A && A.anomalies;
+      let b = $('#offFollowBtn');
+      if (!w && !an && !wk.length) { if (b) { const dk = b.parentNode; b.remove(); if (dk) dk.classList.toggle('n4', dk.children.length >= 4); } return; }
+      const n = followModel(w, an, wk).filter((t) => t.lines.length).length + (w && w.act ? (w.act.red || 0) : 0);
+      if (!b) {
+        b = document.createElement('button'); b.id = 'offFollowBtn'; b.type = 'button'; b.title = 'متابعة';
+        if (!dockAdd(b, 4)) return;
+        b.onclick = openWatch;
+      }
+      b.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/></svg><span>متابعة' + (n ? ' (' + n + ')' : '') + '</span>';
+    } finally { followBusy = false; }
+  }
+  window.WaslFollowButton = () => addWatchButton();
+  /** v1.40.6: one entry per teacher; each fact once, whatever said it, as a short line under its subject.
+   *  cat: abs (absentees), run (a course that does not run), req (course requests), stale (no recent data), data. Red: absentees only. */
+  // v1.47.0: «حصتين، 3 حصص…» and day/month/year
+  const hissas = (n) => { n = Number(n) || 0; return n === 1 ? 'حصة واحدة' : n === 2 ? 'حصتين' : (n >= 3 && n <= 10) ? n + ' حصص' : n + ' حصة'; };
+  const dmy = (v) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(v || '')); return m ? m[3] + '/' + m[2] + '/' + m[1] : String(v || ''); };
+  const FL_CATS = [['abs', 'غيابات'], ['run', 'دروس لا تُعقد'], ['req', 'طلبات معلّقة'], ['stale', 'لم يحيّن']];
+  const FL_CHIP = { abs: (n) => n + ' غياب', run: (n) => n + ' درس', req: (n) => n + ' طلب', stale: () => 'لم يحيّن', data: () => 'بيانات ناقصة' };
+  const FL_HEAD = { abs: 'غيابات', run: 'دروس لا تُعقد', req: 'طلبات معلّقة', stale: 'التحيين', data: 'بيانات ناقصة' };
+  function followModel(w, an, wk) {
+    const T = new Map();
+    const get = (n) => { n = String(n || '—').trim() || '—'; if (!T.has(n)) T.set(n, { name: n, lines: [], keys: new Set(), n: {} }); return T.get(n); };
+    const add = (t, key, cat, main, sub) => { const o = get(t); if (key && o.keys.has(key)) return; if (key) o.keys.add(key); o.lines.push({ cat, main, sub: sub || '' }); o.n[cat] = (o.n[cat] || 0) + 1; };
+    const nk = (x) => String(x || '').replace(/\s+/g, ' ').trim();
+    const cs = (typeof AppState !== 'undefined' && AppState.courses) || [];
+    const parts = (label) => { const m = String(label || '').split(/\s+[–—-]\s+/); return [m[0] || '', m.slice(1).join(' ')]; };
+    const lbl = (code) => { const c = cs.find((x) => typeof sameCode === 'function' ? sameCode(x.code, code) : x.code === code); return c ? [c.book || c.code, [c.day, c.timing].filter(Boolean).join(' ')] : [code || '', '']; };
+    const after = (t) => String(t || '').replace(/^[^:]*:\s*/, '');
+    const items = (an && an.items) || [], by = (t) => items.filter((x) => x.type === t);
+    const e = w && w.edu, L = (e && e.limits) || {};
+    if (e) e.teachers.forEach((t) => { if (t.askUpdate) add(t.name, 'stale', 'stale', t.sinceDays === null ? 'لم يصل منه أي تحيين' : 'آخر تحيين منه ' + sinceTxt(t.sinceDays)); });
+    by('stale').forEach((x) => add(x.teacher, 'stale', 'stale', esc(x.text)));
+    if (e) e.teachers.forEach((t) => t.courses.forEach((c) => { const p = parts(c.label || c.code); if (c.flags.indexOf('never') !== -1) add(t.name, 'q:' + c.code, 'run', esc(p[0]) + ' · لم يبدأ', esc(p[1])); }));
+    by('silent').forEach((x) => { const p = lbl(x.code); add(x.teacher, 'q:' + x.code, 'run', esc(p[0]) + ' · ' + (x.since ? 'لا حضور منذ ' + esc(dmy(x.since)) : 'لا حضور ولا سبب'), esc(p[1])); });
+    if (e) e.teachers.forEach((t) => t.courses.forEach((c) => {
+      const p = parts(c.label || c.code);
+      if (c.flags.indexOf('stopped') !== -1) add(t.name, 'q:' + c.code, 'run', esc(p[0]) + ' · لا حصة منذ ' + sinceTxt(c.sinceDays), esc(p[1]));
+      if (c.flags.indexOf('notHeld') !== -1) add(t.name, 'nh:' + c.code, 'run', esc(p[0]) + ' · لم يُعقد ' + c.notHeld + ' مرات', esc(p[1]));
+    }));
+    by('stopped').forEach((x) => { const p = lbl(x.code); add(x.teacher, 'st:' + x.code, 'run', esc(p[0]) + ' · ' + esc(String(x.text).replace(/^درس /, '')), esc(p[1])); });
+    wk.forEach((t) => t.courses.forEach((c) => { const p = lbl(c.code); add(t.teacher, 'q:' + c.code, 'run', esc(p[0]) + ' · لا حضور هذا الأسبوع', esc(p[1])); }));
+    if (e) e.teachers.forEach((t) => t.absent.forEach((x) => add(t.name, 'a:' + nk(x.name), 'abs', esc(x.name) + ' · غاب ' + hissas(x.streak) + '، لم يُتصل به', esc(parts(x.course)[0]))));
+    by('uncalled').forEach((x) => add(x.teacher, 'a:' + nk(x.name), 'abs', esc(x.name) + ' · ' + esc(after(x.text).replace(/\s*منذ\s+\S+\s+ولم يتواصل معه أحد/, '، لم يُتصل به')), esc(lbl(x.code)[0])));
+    by('notback').forEach((x) => add(x.teacher, 'a:' + nk(x.name), 'abs', esc(x.name) + ' · قيل «سيعود» ولم يرجع', esc(lbl(x.code)[0])));
+    by('request').forEach((x) => { const m = /(\d+)\s*يوم/.exec(after(x.text)); add(x.teacher, 'r:' + x.code, 'req', esc(x.name || after(x.text)) + (m ? ' · ينتظر منذ ' + m[1] + ' يوماً' : ''), ''); });
+    by('missing').forEach((x) => add(x.teacher, 'm', 'data', esc(x.text)));
+    if (e) e.teachers.forEach((t) => get(t.name));
+    ((an && an.people) || []).forEach((p) => get(p.name));
+    return Array.from(T.values()).sort((a, b) => ((b.n.abs || 0) - (a.n.abs || 0)) || (b.lines.length - a.lines.length) || a.name.localeCompare(b.name, 'ar'));
+  }
+  const flChip = (k, n) => '<span style="font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:8px;white-space:nowrap;' + (k === 'abs' ? 'background:#fef2f2;color:#b91c1c' : 'background:#f1f5f9;color:#475569') + '">' + FL_CHIP[k](n) + '</span>';
+  /** The list: counters on top (a tap filters), then one row per teacher (a tap opens him). */
+  function followListHtml(M, filter) {
+    const flagged = M.filter((t) => t.lines.length), calm = M.filter((t) => !t.lines.length && t.name !== '—');
+    const tot = {}; flagged.forEach((t) => Object.keys(t.n).forEach((k) => { tot[k] = (tot[k] || 0) + t.n[k]; }));
+    let h = '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0">' + FL_CATS.map(([k, t]) => {
+      const n = tot[k] || 0, on = filter === k, red = k === 'abs' && n;
+      return '<button type="button" data-flf="' + k + '" style="text-align:right;border-radius:12px;padding:9px 11px;cursor:pointer;border:' + (on ? '2px solid #0f172a' : '1px solid ' + (red ? '#fecaca' : '#e2e8f0')) + ';background:' + (red ? '#fef2f2' : '#f8fafc') + '"><div style="font-size:20px;font-weight:800;color:' + (red ? '#b91c1c' : (n ? '#0f172a' : '#94a3b8')) + '">' + n + '</div><div style="font-size:12px;color:' + (red ? '#b91c1c' : '#64748b') + '">' + t + '</div></button>';
+    }).join('') + '</div>';
+    const rows = filter ? flagged.filter((t) => t.n[filter]) : flagged;
+    if (filter) h += '<p style="font-size:12px;color:#64748b;margin:0 0 4px">' + FL_HEAD[filter] + ' · <a href="#" data-flf="" style="color:#0f766e;font-weight:700">الكل</a></p>';
+    if (!rows.length) h += '<div class="note">لا ملاحظات.</div>';
+    h += '<div style="border-top:1px solid #e2e8f0">' + rows.map((t) => {
+      const ks = ['abs', 'run', 'req', 'stale', 'data'].filter((k) => t.n[k]);
+      return '<button type="button" data-flt="' + esc(t.name) + '" style="width:100%;display:flex;align-items:center;gap:8px;padding:11px 2px;border:0;border-bottom:1px solid #e2e8f0;background:none;cursor:pointer;text-align:right">'
+        + '<span style="width:8px;height:8px;border-radius:50%;flex:none;background:' + (t.n.abs ? '#dc2626' : '#cbd5e1') + '"></span>'
+        + '<b style="flex:1;font-size:15px;color:#0f172a">' + esc(t.name) + '</b><span style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end">' + ks.map((k) => flChip(k, t.n[k])).join('') + '</span><span style="color:#94a3b8;font-size:18px">‹</span></button>';
+    }).join('') + '</div>';
+    if (calm.length && !filter) h += '<p style="font-size:12px;color:#047857;margin-top:8px">دون ملاحظات: ' + calm.map((t) => esc(t.name)).join('، ') + '</p>';
+    return h;
+  }
+  /** One teacher: his points under their subject, short. */
+  function followTeacherHtml(t) {
+    let h = '<button class="x" id="offX">×</button><button type="button" id="flBack" style="border:0;background:none;color:#0f766e;font-weight:800;font-size:14px;cursor:pointer;padding:0">→ متابعة</button><h2 style="margin-top:6px">' + esc(t.name) + '</h2>';
+    ['abs', 'run', 'req', 'stale', 'data'].forEach((k) => {
+      const L = t.lines.filter((x) => x.cat === k); if (!L.length) return;
+      h += '<div style="font-size:12px;color:#64748b;margin:14px 0 2px">' + FL_HEAD[k] + '</div>' + L.map((x) => '<div style="padding:8px 0;border-bottom:1px solid #f1f5f9"><div style="font-size:14px;font-weight:700;color:' + (k === 'abs' ? '#b91c1c' : '#0f172a') + '">' + x.main + '</div>' + (x.sub ? '<div style="font-size:12px;color:#94a3b8">' + x.sub + '</div>' : '') + '</div>').join('');
+    });
+    return h;
   }
   function li(t, red) { return '<li style="margin:3px 0' + (red ? ';color:#b91c1c;font-weight:700' : '') + '">' + t + '</li>'; }
   async function openWatch() {
-    let d; try { d = await rpc('details'); } catch (e) { return; }
-    const w = d.watch; if (!w) return;
+    let d = null; try { d = await rpc('details'); } catch (e) { d = null; }
+    const w = (d && d.watch) || {}, ST = typeof AppState !== 'undefined' ? AppState : {};
+    const an = ST.anomalies || null, wk = ST.weekMissing || [];
     const A4 = !!(w.act && w.act.tier === 'A4');
-    let h = '<button class="x" id="offX">×</button><h2>' + (A4 ? 'لوحة البرامج' : 'متابعة تحت إشرافي') + '</h2><p style="font-size:12px;color:#64748b">حتى ' + dayOf(w.asOf) + '، يُحدَّث مع كل أخذ للتحيينات.</p>';
+    let h = '<button class="x" id="offX">×</button><h2>متابعة</h2><p style="font-size:12px;color:#64748b">' + (w.asOf ? 'حتى ' + dayOf(w.asOf) + '، ' : '') + 'يُحدَّث مع كل أخذ للتحيينات.' + (an && !an.synced ? ' لم تصل بعدُ تواريخ تحيين الفريق: خذ التحيينات مرة.' : '') + '</p>';
     if (A4) h += await a4Board(w.act, d);
-    if (w.edu) {
-      const L = w.edu.limits;
-      const flagged = w.edu.teachers.filter((t) => t.red), calm = w.edu.teachers.filter((t) => !t.red);
-      h += '<h2 style="font-size:15px;margin-top:10px">التعليم</h2>';
-      if (!flagged.length) h += '<div class="note">لا ملاحظات.</div>';
-      flagged.forEach((t) => {
-        const items = [];
-        if (t.askUpdate) items.push(li((t.sinceDays === null ? 'لم يصل منه أي تحيين' : 'آخر تحيين منه ' + sinceTxt(t.sinceDays)) + ': اطلب منه التحيينات', true));
-        const never = t.courses.filter((c) => c.flags.indexOf('never') !== -1).map((c) => esc(c.label || c.code));
-        if (never.length) items.push(li((never.length > 1 ? 'دروس لم تبدأ (لا حصة مسجّلة): ' : 'درس لم يبدأ (لا حصة مسجّلة): ') + never.join('، '), true));
-        t.courses.forEach((c) => {
-          if (c.flags.indexOf('stopped') !== -1) items.push(li('الدرس ' + esc(c.label || c.code) + ': لا حصة منذ ' + L.STALE_DAYS + ' يوماً، آخر حصة ' + sinceTxt(c.sinceDays) + ' (إن توقف، يحدّث المدرس حالة الدرس)', true));
-          if (c.flags.indexOf('notHeld') !== -1) items.push(li('الدرس ' + esc(c.label || c.code) + ': لم يُعقد ' + c.notHeld + ' مرات في ' + L.NOT_HELD_WINDOW + ' يوماً', true));
-        });
-        if (t.absent.length) items.push(li('غائبون دون اتصال:<ul style="margin:2px 0;padding-right:16px">' + t.absent.map((x) => '<li>' + esc(x.name) + ' — ' + esc(x.course) + ' — ' + x.streak + ' غيابات متتالية</li>').join('') + '</ul>', false));
-        h += '<div style="border:1px solid #fecaca;background:#fff7f7;border-radius:14px;padding:10px 12px;margin:8px 0"><b>' + esc(t.name) + '</b><ul style="margin:4px 0;padding-right:16px">' + items.join('') + '</ul></div>';
-      });
-      if (calm.length) h += '<p style="font-size:12px;color:#047857">دون ملاحظات: ' + calm.map((t) => esc(t.name)).join('، ') + '</p>';
+    let M = null;
+    if (w.edu || an || wk.length) {   // v1.40.6: counters, then one row per teacher
+      M = followModel(w.edu ? w : null, an, wk);
+      if (w.act) h += '<h2 style="font-size:15px;margin-top:10px">التعليم</h2>';
+      h += '<div id="flEdu">' + followListHtml(M, followFilter) + '</div>';
       const declared = [];
-      w.edu.teachers.forEach((t) => t.courses.forEach((c) => { if (c.declared === 'متوقف') declared.push(esc(c.label || c.code) + ' (' + esc(t.name) + (c.stopReason ? '، ' + esc(c.stopReason) : '') + ')'); }));
+      if (w.edu) w.edu.teachers.forEach((t) => t.courses.forEach((c) => { if (c.declared === 'متوقف') declared.push(esc(c.label || c.code) + ' (' + esc(t.name) + (c.stopReason ? '، ' + esc(c.stopReason) : '') + ')'); }));
       if (declared.length) h += '<p style="font-size:12px;color:#64748b">دروس متوقفة بإعلان المدرس: ' + declared.join('، ') + '</p>';
     }
     if (w.act) {
       h += A4 ? '<details style="margin-top:12px"><summary style="cursor:pointer;font-size:15px;font-weight:800">كل الصفوف (' + w.act.classes.filter((c) => !c.out).length + ')</summary>' : '<h2 style="font-size:15px;margin-top:12px">البرامج — ' + esc(w.act.month) + '</h2>';
       w.act.classes.forEach((c) => {
         const items = [];
-        if (!c.out) items.push(li('درس الصف: ' + (c.lastRoll ? 'آخر حضور ' + sinceTxt(c.sinceDays) : 'لا حضور مسجّل'), c.stopped));
-        items.push(li('المساهمة الشهرية: ' + (c.paidPct === null ? 'لا أعضاء في المستوى 7' : c.paidPct + '٪ دفعوا'), !!c.payLate));
-        if (c.l7Att !== null && c.l7Att !== undefined) items.push(li('حضور أعضاء المستوى 7 (30 يوماً): ' + c.l7Att + '٪', c.l7Att < 50));
+        if (!c.out) items.push(li('درس الصف: ' + (c.lastRoll ? 'آخر حضور ' + sinceTxt(c.sinceDays) : 'لا حضور مسجّل'), false));
+        items.push(li('المساهمة الشهرية: ' + (c.paidPct === null ? 'لا أعضاء في المستوى 7' : c.paidPct + '٪ دفعوا'), false));
+        if (c.l7Att !== null && c.l7Att !== undefined) items.push(li('حضور أعضاء المستوى 7 (30 يوماً): ' + c.l7Att + '٪', false));
         if (c.absent3 && c.absent3.length) items.push(li('غابوا ' + w.act.limits.ABSENT_LIMIT + ' مرات أو أكثر هذا الشهر: ' + c.absent3.map((x) => esc(x.name) + ' (' + x.n + ')').join('، '), true));
         if (c.notPaid.length) items.push('<li><details><summary style="cursor:pointer;font-weight:700">لم يدفعوا هذا الشهر</summary><ul style="margin:2px 0;padding-right:16px">' + c.notPaid.map((n) => '<li>' + esc(n) + '</li>').join('') + '</ul></details></li>');
         if (c.level7.length) items.push('<li><details><summary style="cursor:pointer;font-weight:700">أعضاء المستوى 7</summary><ul style="margin:2px 0;padding-right:16px">' + c.level7.map((n) => '<li>' + esc(n) + '</li>').join('') + '</ul></details></li>');
-        h += '<div style="border:1px solid ' + (c.red ? '#fecaca;background:#fff7f7' : '#d1fae5;background:#f6fffa') + ';border-radius:14px;padding:10px 12px;margin:8px 0"><b>' + esc(c.label) + '</b><ul style="margin:4px 0;padding-right:16px">' + items.join('') + '</ul></div>';
+        h += '<div style="border:1px solid ' + (c.absent3 && c.absent3.length ? '#fecaca;background:#fff7f7' : (c.red ? '#fde68a;background:#fffbeb' : '#d1fae5;background:#f6fffa')) + ';border-radius:14px;padding:10px 12px;margin:8px 0"><b>' + esc(c.label) + '</b><ul style="margin:4px 0;padding-right:16px">' + items.join('') + '</ul></div>';
       });
       if (A4) h += '</details>';
       h += areaHint(d);
@@ -1315,12 +1645,29 @@
     show(h + '<div id="offErr" class="err" style="display:none"></div>');
     $('#offX').onclick = close;
     bindAreaAsk(openWatch);
+    if (M) bindFollow(M);
+  }
+  let followFilter = '';
+  function bindFollow(M) {
+    const box = $('#flEdu'); if (!box) return;
+    box.onclick = (ev) => {
+      const f = ev.target.closest('[data-flf]'), t = ev.target.closest('[data-flt]');
+      if (f) { ev.preventDefault(); followFilter = followFilter === f.dataset.flf ? '' : f.dataset.flf; box.innerHTML = followListHtml(M, followFilter); return; }
+      if (t) {
+        const one = M.find((x) => x.name === t.dataset.flt); if (!one) return;
+        const y = layer ? layer.scrollTop : 0;
+        const keep = layer ? layer.innerHTML : '';
+        show(followTeacherHtml(one));
+        $('#offX').onclick = close;
+        $('#flBack').onclick = () => { layer.innerHTML = keep; layer.scrollTop = y; $('#offX').onclick = close; bindAreaAsk(openWatch); bindFollow(M); };
+      }
+    };
   }
   /** v1.21.0: the A4's board: the totals, what needs attention, what is coming, and the report. */
   async function a4Board(a, d) {
     const T = a.totals || {}, L = a.limits || {};
     const cls = a.classes.filter((c) => !c.out);
-    const tile = (v, t, bad) => '<div style="flex:1;min-width:90px;background:' + (bad ? '#fff7f7' : '#f6fffa') + ';border:1px solid ' + (bad ? '#fecaca' : '#d1fae5') + ';border-radius:14px;padding:8px;text-align:center"><div style="font-size:20px;font-weight:800">' + v + '</div><div style="font-size:11.5px;color:#475569">' + t + '</div></div>';
+    const tile = (v, t, bad) => '<div style="flex:1;min-width:90px;background:' + (bad ? '#fffbeb' : '#f8fafc') + ';border:1px solid ' + (bad ? '#fde68a' : '#e2e8f0') + ';border-radius:14px;padding:8px;text-align:center"><div style="font-size:20px;font-weight:800">' + v + '</div><div style="font-size:11.5px;color:#475569">' + t + '</div></div>';
     const stale = cls.filter((c) => c.stopped);
     let h = '<div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0">'
       + tile(T.l7Att === null || T.l7Att === undefined ? '—' : T.l7Att + '٪', 'حضور أعضاء المستوى 7 (30 يوماً)', T.l7Att !== null && T.l7Att < 50)
@@ -1328,7 +1675,7 @@
       + tile(stale.length + ' / ' + cls.length, 'صفوف بلا درس منذ ' + L.STALE_DAYS + ' يوماً', stale.length > 0) + '</div>';
     // what needs attention
     const items = [];
-    stale.forEach((c) => items.push(li(esc(c.label) + ': ' + (c.lastRoll ? 'لا درس صف منذ ' + c.sinceDays + ' يوماً' : 'لا حضور مسجّل لدرس الصف'), true)));
+    stale.forEach((c) => items.push(li(esc(c.label) + ': ' + (c.lastRoll ? 'لا درس صف منذ ' + c.sinceDays + ' يوماً' : 'لا حضور مسجّل لدرس الصف'), false)));
     cls.forEach((c) => (c.absent3 || []).forEach((x) => items.push(li(esc(x.name) + ' — ' + esc(c.label) + ': غاب ' + x.n + ' مرات هذا الشهر', true))));
     cls.filter((c) => c.payLate).forEach((c) => items.push(li(esc(c.label) + ': ' + c.paidPct + '٪ فقط دفعوا المساهمة', false)));
     h += '<h2 style="font-size:15px;margin-top:10px">يحتاج انتباهك</h2>' + (items.length ? '<ul style="margin:4px 0;padding-right:16px;font-size:13px">' + items.join('') + '</ul>' : '<div class="note">لا شيء الآن.</div>');
@@ -1339,21 +1686,21 @@
       const fold = (title, list, row, empty, open) => '<details' + (open ? ' open' : '') + ' style="margin-top:10px"><summary style="cursor:pointer;font-size:15px;font-weight:800">' + title + ' (' + list.length + ')</summary>'
         + (list.length ? '<ul style="margin:4px 0;padding-right:16px;font-size:13px">' + list.slice(0, 60).map((x) => '<li style="margin:3px 0">' + row(x) + '</li>').join('') + '</ul>' : '<div class="note">' + empty + '</div>') + '</details>';
       h += fold('قريبون من المستوى 7', G.close, (x) => esc(x.name) + ' — ' + esc(x.cls) + ' — <b>' + x.att + '٪</b>',
-        'لا أحد الآن.', true) + '<div style="font-size:11.5px;color:#64748b">أعضاء المستوى 6 الذين حضروا ' + GL.CLOSE_PCT + '٪ أو أكثر من دروسهم في ' + GL.CLOSE_DAYS + ' يوماً.</div>';
+        'لا أحد الآن.', false) + '<div style="font-size:11.5px;color:#64748b">أعضاء المستوى 6 الذين حضروا ' + GL.CLOSE_PCT + '٪ أو أكثر من دروسهم في ' + GL.CLOSE_DAYS + ' يوماً.</div>';
       h += fold('يتراجع حضورهم', G.fading, (x) => esc(x.name) + ' — ' + esc(x.cls) + ' — <span style="color:#b91c1c;font-weight:700">' + x.before + '٪ ← ' + x.now + '٪</span>',
-        'لا أحد الآن.', true) + '<div style="font-size:11.5px;color:#64748b">أعضاء المستوى 7: حضورهم في درس الصف آخر 30 يوماً أقل بـ' + GL.FADE_DROP + ' نقطة أو أكثر من الأشهر الثلاثة قبلها.</div>';
+        'لا أحد الآن.', false) + '<div style="font-size:11.5px;color:#64748b">أعضاء المستوى 7: حضورهم في درس الصف آخر 30 يوماً أقل بـ' + GL.FADE_DROP + ' نقطة أو أكثر من الأشهر الثلاثة قبلها.</div>';
       const C = G.contrib, mx = 100;
-      h += '<h2 style="font-size:15px;margin-top:12px">المساهمة الشهرية (المستوى 7)</h2><div style="display:flex;gap:6px;align-items:flex-end;height:90px;margin:6px 0">'
+      h += '<details style="margin-top:10px"><summary style="cursor:pointer;font-size:15px;font-weight:800">المساهمة الشهرية (المستوى 7)</summary><div style="display:flex;gap:6px;align-items:flex-end;height:90px;margin:6px 0">'
         + C.trend.map((t) => '<div style="flex:1;text-align:center;font-size:10.5px"><div style="font-weight:800">' + (t.pct === null ? '—' : t.pct + '٪') + '</div><div style="height:' + Math.max(2, Math.round(55 * (t.pct || 0) / mx)) + 'px;background:#1e382b;border-radius:4px 4px 0 0"></div><div style="color:#64748b">' + esc(t.month.slice(5)) + '</div></div>').join('') + '</div>'
         + '<ul style="margin:4px 0;padding-right:16px;font-size:13px">' + li('أعلنوا مساهمة: ' + (C.promisedPct === null ? '—' : C.promisedPct + '٪') + ' من أعضاء المستوى 7') + li('المدفوع هذا الشهر من المبلغ المعلن: ' + (C.paidOfPromised === null ? '—' : C.paidOfPromised + '٪')) + '</ul>'
-        + fold('أعلنوا ولم يدفعوا منذ 3 أشهر', C.unpaid3, (x) => esc(x.name) + ' — ' + esc(x.cls), 'لا أحد.', false);
+        + fold('أعلنوا ولم يدفعوا منذ 3 أشهر', C.unpaid3, (x) => esc(x.name) + ' — ' + esc(x.cls), 'لا أحد.', false) + '</details>';
     }
     // what is coming: the plan, next 3 weeks
     try {
       const today = (a.asOf || new Date().toISOString()).slice(0, 10), end = new Date(Date.now() + 21 * 86400e3).toISOString().slice(0, 10);
       const r = await LocalBackend.call({ action: 'planList' });
       const up = ((r && r.items) || []).filter((x) => x.from && x.from >= new Date().toISOString().slice(0, 10) && x.from <= end).sort((x, y) => (x.from < y.from ? -1 : 1));
-      h += '<h2 style="font-size:15px;margin-top:12px">القادم (3 أسابيع)</h2>' + (up.length ? '<ul style="margin:4px 0;padding-right:16px;font-size:13px">' + up.slice(0, 20).map((x) => '<li style="margin:3px 0"><b>' + dayOf(x.from) + '</b> — ' + esc(x.title || x.type || '') + ((x.centres || []).length ? ' <small style="color:#64748b">(' + esc((x.centres || []).join('، ')) + ')</small>' : '') + '</li>').join('') + '</ul>' : '<div class="note">لا أنشطة في الأسابيع الثلاثة القادمة.' + (r && r.draft ? ' خطة السنة لم تُعتمد بعد.' : '') + '</div>');
+      h += '<details style="margin-top:10px"><summary style="cursor:pointer;font-size:15px;font-weight:800">القادم (3 أسابيع) (' + up.length + ')</summary>' + (up.length ? '<ul style="margin:4px 0;padding-right:16px;font-size:13px">' + up.slice(0, 20).map((x) => '<li style="margin:3px 0"><b>' + dayOf(x.from) + '</b> — ' + esc(x.title || x.type || '') + ((x.centres || []).length ? ' <small style="color:#64748b">(' + esc((x.centres || []).join('، ')) + ')</small>' : '') + '</li>').join('') + '</ul>' : '<div class="note">لا أنشطة في الأسابيع الثلاثة القادمة.' + (r && r.draft ? ' خطة السنة لم تُعتمد بعد.' : '') + '</div>') + '</details>';
       void today;
     } catch (e) { /* no plan */ }
     if (d && d.prog) h += '<button class="ob l" id="offA4Report" style="margin-top:10px">تقرير البرامج (30 يوماً)</button>';
@@ -1433,8 +1780,8 @@
   }
 
   // ---------------------------------------------------------------- no big numbers on screen
-  // Rule: a count above 30 is not shown in the app's screens (percentages, dates, times, phone numbers and ids are untouched).
-  // the 30 rule (counts above 30 hidden): shared/count-cap.js
+  // Rule: a count above 60 is not shown in the app's screens (percentages, dates, times, phone numbers and ids are untouched).
+  // the 60 rule (counts above 60 hidden; 30 until 1.40.7): shared/count-cap.js
   const capText = (t) => window.CountCap.capText(t);
   function watchCounts() { window.CountCap.watch(document.getElementById('appShell')); }
   window.__offlineCapText = capText;

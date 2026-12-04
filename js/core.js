@@ -21,8 +21,17 @@
   const LOCK_STEPS = [0, 0, 0, 0, 0, 15 * 60e3, 60 * 60e3, 6 * 3600e3];   // after 5 wrong secrets: 15 min, 1 h, then 6 h
   const WIPE_AFTER = 20;                                                   // wrong secrets in a row before the phone erases its data
   const MAX_RECENT_BUNDLES = 20;
+  // v1.33.0: what a supervisor may read before the station answers: attendance and follow-up; v1.45.0: a member's level
+  // (that field alone), and for the programs: the class roll-call, absence reasons and events attendance (never amounts)
+  const PREVIEW_ACTIONS = ['saveAttendance', 'markNoSession', 'logFollowUp', 'updateStudent', 'actClassAttSave', 'actClassAbsNote', 'planStart', 'evMark', 'evGuests'];
+  const previewOf = (p) => {
+    if (!p || PREVIEW_ACTIONS.indexOf(p.action) === -1) return null;
+    if (p.action !== 'updateStudent') return p;
+    return p.level === undefined || p.level === null || String(p.level) === '' ? null : { action: 'updateStudent', id: p.id, level: p.level };
+  };
+  const PREVIEW_DAYS = 21;
   const CARRY_MAX = 500;                                  // sealed items one phone carries for others
-  const CARRY_UP_DAYS = 60, CARRY_DOWN_DAYS = 45;          // older carried items are dropped
+  const CARRY_UP_DAYS = 30, CARRY_DOWN_DAYS = 45;          // older carried items are dropped
   const ACKED_MAX = 3000;
 
   class PhoneError extends Error { constructor(code, msg) { super(msg); this.code = code; } }
@@ -56,7 +65,7 @@
       return {
         state: m.state, locked: !this.v, label: m.label || '', mark: m.mark || '', email: m.email || '', name: m.name || '',
         lockedUntil: m.lockUntil && m.lockUntil > this.now() ? m.lockUntil : 0, failures: m.failures || 0,
-        pending: this.v ? this.v.pending.length : (m.pendingCount || 0), lastSync: m.lastSync || null,
+        pending: this.v ? this.v.pending.length : (m.pendingCount || 0), lastSync: m.lastSync || null, lastSent: m.lastSent || null,
         mustUpgradeSecret: !!(this.v && this.v.mustUpgradeSecret), app: APP_VERSION,
         inTransit: this.v && this.v.inTransit && this.v.pending.length ? this.v.inTransit : null,
         carrying: this.v && this.v.carry ? { up: this.v.carry.up.length, down: this.v.carry.down.length } : { up: 0, down: 0 }
@@ -280,6 +289,12 @@
         pool: () => self.v.pool, takeFromPool: (id) => { const i = self.v.pool.indexOf(id); if (i !== -1) self.v.pool.splice(i, 1); }
       });
       const email = this.v.profile.email;
+      // v1.33.0: my team's previews first (oldest first), as their own authors; the station's answer replaces them
+      const mineIds = new Set(this.v.pending.map((c) => c.id));
+      (this.v.view || []).slice().sort((a, b) => a.at - b.at).forEach((c) => {
+        if (mineIds.has(c.id)) return;
+        try { this.engine.run(c.by, c.payload, { now: c.at }); } catch (e) { /* a preview that does not fit is skipped */ }
+      });
       this.v.pending.forEach((c) => {
         if (c.payload.action === 'requestDetails') return;   // decided by the master only
         if (c.carryOnly) return;                              // an on-the-spot decision this phone only carries to the master
@@ -342,24 +357,47 @@
       const changes = this.v.pending.map((c) => ({ id: c.id, seq: c.seq, at: c.at, payload: c.payload, gen: c.gen }));
       const body = {
         kind: 'changes', device: this.v.deviceId, staff: this.v.profile.email, bundleId: id, created: new Date(this.now()).toISOString(),
-        seqFrom: changes.length ? changes[0].seq : this.v.seq + 1, seqTo: this.v.seq, changes, have: this.v.hashes || {}, app: APP_VERSION, rel: this.rel || null
+        seqFrom: changes.length ? changes[0].seq : this.v.seq + 1, seqTo: this.v.seq, changes, have: this.v.hashes || {}, pl: (this.v.pool || []).length, vh: this.v.vh || '', lr: this.v.lastReplyAt || '', app: APP_VERSION, rel: this.rel || null
       };
       const own = await Bundle.make({ kind: 'B', id, from: this.v.deviceId, to: this.v.master.id, body, signPriv: this.v.identity.signPriv, recipientEcdhPub: this.v.master.ecdhPub });
       this.v.recentBundles = (this.v.recentBundles || []).concat([id]).slice(-MAX_RECENT_BUNDLES);
+      this.v.lastBundle = id;   // v1.46.0: «given» once someone (a carrier, the station) acknowledges this one
+      this.meta.lastSent = body.created;   // v1.32.0: when this phone last produced its updates
+      this.v.sent = (this.v.sent || []).concat([{ id, changes: changes.map((c) => c.id) }]).slice(-20);   // v1.31.0: which changes each bundle held
       this.pruneCarry();
       const up = this.carry().up;
-      const text = Bundle.makePack({ from: this.v.deviceId, name: this.v.profile.name, items: [{ t: own }].concat(up.map((x) => ({ t: x.t }))), acked: [] });
+      // v1.33.0: the same attendance and follow-up changes, sealed again for each supervisor's phone (the station does not need them)
+      const views = [];
+      const pv = changes.map((c) => ({ id: c.id, at: c.at, payload: previewOf(c.payload) })).filter((c) => c.payload);
+      if (pv.length) for (const rd of (this.v.readers || []).slice(0, 8)) {
+        try { views.push(await Bundle.make({ kind: 'V', id: 'v' + id.slice(1) + '-' + String(rd.id).slice(0, 6), from: this.v.deviceId, to: rd.id, body: { kind: 'view', device: this.v.deviceId, bundleId: id, created: body.created, changes: pv }, signPriv: this.v.identity.signPriv, recipientEcdhPub: rd.ecdh })); } catch (e) { /* skip this reader */ }
+      }
+      const text = Bundle.makePack({ from: this.v.deviceId, name: this.v.profile.name, items: [{ t: own }].concat(views.map((t) => ({ t }))).concat(up.map((x) => ({ t: x.t }))), acked: [] });
       await this.saveVault();
       return { text, id, changes: changes.length, carried: up.length, single: own };
     }
 
     // ---------------------------------------------------------------- carrying for others
     carry() { if (!this.v.carry) this.v.carry = { up: [], down: [], acked: [] }; return this.v.carry; }
+    /** v1.46.0: my latest updates were taken (a carrier's receipt, the station's acknowledgement or its reply). */
+    markGiven(ids) { if (this.v.lastBundle && (ids || []).indexOf(this.v.lastBundle) !== -1) this.v.lastGiven = this.now(); }
+    /** v1.46.0: what the weekly round needs: the station's plan for this phone, and what this phone did. */
+    syncPlan() {
+      this.requireEnrolled();
+      const P = (k) => { try { return JSON.parse((this.v.props || {})[k] || 'null'); } catch (e) { return null; } };
+      const plan = P('SYNC_PLAN'); if (!plan || !Array.isArray(plan.chains)) return null;
+      plan.last = P('SYNC_LAST') || {};
+      const c = this.carry();
+      const collected = Object.keys(c.people || {}).map((d) => ({ name: c.people[d].name, at: c.people[d].collected || 0 }));
+      const pend = this.carriedReplies().people.filter((p) => p.pending);
+      return { plan, given: this.v.lastGiven || 0, collected, repliesToHand: pend.length, handTo: pend.map((p) => p.name), carrying: c.up.length };
+    }
     pruneCarry() {
       const c = this.carry(), now = this.now();
       const ack = new Set(c.acked);
-      c.up = c.up.filter((x) => !ack.has(x.id) && now - x.at < CARRY_UP_DAYS * 86400e3).slice(-CARRY_MAX);
+      c.up = c.up.filter((x) => !ack.has(x.k === 'V' ? 'b' + x.id.slice(1, 17) : x.id) && now - x.at < CARRY_UP_DAYS * 86400e3).slice(-CARRY_MAX);
       c.down = c.down.filter((x) => now - x.at < CARRY_DOWN_DAYS * 86400e3).slice(-CARRY_MAX);
+      if (c.upd) c.upd = c.upd.filter((x) => now - x.at < CARRY_DOWN_DAYS * 86400e3).slice(-6);   // v1.44.0: app updates carried
       c.acked = c.acked.slice(-ACKED_MAX);
     }
     /** v1.18.1: the replies I carry, by person I collected from: how many, since when, and whether I handed them over. */
@@ -370,7 +408,7 @@
         const p = c.people[dev];
         const items = c.down.filter((x) => x.to === dev || (x.route || []).indexOf(dev) !== -1);
         const newest = items.reduce((m, x) => Math.max(m, x.at || 0), 0);
-        out.push({ device: dev, name: p.name, replies: items.length, newest, collected: p.collected || 0, delivered: p.delivered || 0,
+        out.push({ device: dev, name: p.name, count: p.count || 0, replies: items.length, newest, collected: p.collected || 0, delivered: p.delivered || 0,
           pending: items.length > 0 && newest > (p.delivered || 0) });
       });
       // v1.19.4: replies the station sent for people I never collected from (Envoyer aux téléphones)
@@ -402,8 +440,14 @@
       if (o.from === this.v.deviceId) throw new PhoneError('MISMATCH', 'This is your own code');
       const c = this.carry(); const have = new Set(c.up.map((x) => x.id)); const ack = new Set(c.acked);
       const got = [];
+      let views = 0;
       for (const it of o.items) {
         let io; try { io = Bundle.parseOuter(it.t); } catch (e) { continue; }
+        if (io.k === 'V' && io.from !== this.v.deviceId) {   // v1.33.0: a preview: read it if it is for me, otherwise carry it up
+          if (io.to === this.v.deviceId) { views += await this.readView(io); continue; }
+          if (!have.has(io.id) && !ack.has('b' + io.id.slice(1, 17))) { c.up.push({ id: io.id, k: 'V', from: io.from, t: it.t, at: this.now() }); have.add(io.id); }
+          continue;
+        }
         if (io.k !== 'B' || io.to !== this.v.master.id || io.from === this.v.deviceId) continue;
         got.push(io.id);
         if (!have.has(io.id) && !ack.has(io.id)) { c.up.push({ id: io.id, from: io.from, t: it.t, at: this.now() }); have.add(io.id); }
@@ -411,19 +455,39 @@
       // v1.18.1: whom I collected from (to hand their replies back later)
       if (!c.people) c.people = {};
       const pp = c.people[o.from] || (c.people[o.from] = { name: '', collected: 0, delivered: 0 });
-      pp.name = String(o.name || pp.name || '').slice(0, 60); pp.collected = this.now();
+      pp.name = String(o.name || pp.name || '').slice(0, 60); pp.collected = this.now(); pp.count = got.length;   // v1.32.0: how many updates came in this pack
       this.pruneCarry();
+      if (views) this.rebuild();
       await this.saveVault();
-      return { from: o.from, name: o.name, bundles: got, carrying: c.up.length };
+      return { from: o.from, name: o.name, bundles: got, carrying: c.up.length, views };
+    }
+    /** v1.33.0: opens a preview meant for me; its attendance and follow-up changes show on the screens until the station's own answer replaces them. */
+    async readView(io) {
+      const t = (this.v.team || {})[io.from];
+      if (!t) return 0;   // a sender the station has not named as one of my team
+      const id = this.v.identity;
+      let body; try { body = await Bundle.open(io, { ecdhPriv: id.ecdhPriv, ecdhPub: id.ecdhPub, senderSignPub: t.sign }); } catch (e) { return 0; }
+      if (body.kind !== 'view' || body.device !== io.from || !Array.isArray(body.changes)) return 0;
+      const view = this.v.view || (this.v.view = []);
+      const known = new Set(view.map((x) => x.id)); let n = 0;
+      body.changes.slice(0, 500).forEach((c) => {
+        if (!c || typeof c.id !== 'string' || known.has(c.id) || !c.payload || PREVIEW_ACTIONS.indexOf(c.payload.action) === -1 || !Number.isFinite(c.at)) return;
+        if (c.payload.action === 'updateStudent' && Object.keys(c.payload).sort().join(',') !== 'action,id,level') return;   // the level alone
+        view.push({ id: c.id, by: t.email, bundle: String(body.bundleId || ''), at: c.at, got: this.now(), payload: c.payload }); known.add(c.id); n++;
+      });
+      this.v.view = view.slice(-400);
+      return n;
     }
     /** What you hand back to the person you just collected from: their replies (and their team's), and a carrier receipt. */
     async packFor(deviceId, bundles) {
       this.requireEnrolled();
       const c = this.carry();
       const items = c.down.filter((x) => x.to === deviceId || (x.route || []).indexOf(deviceId) !== -1).map((x) => ({ t: x.t, r: x.route }));
+      const replies = items.length;
+      (c.upd || []).forEach((x) => { if ((x.w || []).indexOf(deviceId) !== -1) items.push({ t: x.t, u: x.f, v: x.v, w: x.w }); });   // v1.44.0: one copy of the update
       const receipt = bundles && bundles.length ? { by: this.v.profile.name, at: new Date(this.now()).toISOString(), bundles: bundles.slice(0, 1000) } : null;
-      if (c.people && c.people[deviceId] && items.length) { c.people[deviceId].delivered = this.now(); await this.saveVault(); }
-      return { text: Bundle.makePack({ from: this.v.deviceId, name: this.v.profile.name, items, receipt, acked: c.acked.slice(-ACKED_MAX) }), replies: items.length };
+      if (c.people && c.people[deviceId] && replies) { c.people[deviceId].delivered = this.now(); await this.saveVault(); }
+      return { text: Bundle.makePack({ from: this.v.deviceId, name: this.v.profile.name, items, receipt, acked: c.acked.slice(-ACKED_MAX) }), replies };
     }
     /** Reads what comes down: a reply from the master, or a pack from the master or from the person above you. */
     async applyIncoming(text) {
@@ -433,12 +497,33 @@
       if (o.k !== 'P') throw new PhoneError('BAD_INPUT', 'This is not a reply');
       const c = this.carry();
       o.acked.forEach((id) => c.acked.push(id));
-      const out = { mine: null, mineError: null, carriedDown: 0, inTransit: null };
+      this.markGiven([].concat(o.acked || [], (o.receipt && o.receipt.bundles) || []));
+      const out = { mine: null, mineError: null, carriedDown: 0, inTransit: null, settled: 0, update: null };
+      // v1.31.0: the station says «received and fully accepted, nothing to tell you»: those updates leave the pending list
+      if (o.settled && o.settled.length && (this.v.sent || []).length) {
+        const done = new Set(); const ids = new Set(o.settled);
+        this.v.sent.forEach((b) => { if (ids.has(b.id)) b.changes.forEach((x) => done.add(x)); });
+        if (done.size) {
+          const before = this.v.pending.length;
+          this.v.pending = this.v.pending.filter((x) => !done.has(x.id));
+          out.settled = before - this.v.pending.length;
+          if (out.settled) { this.v.inTransit = null; this.meta.pendingCount = this.v.pending.length; this.meta.lastSync = new Date(this.now()).toISOString(); }
+        }
+      }
       if (o.receipt && o.receipt.bundles.some((b) => (this.v.recentBundles || []).indexOf(b) !== -1)) {
         this.v.inTransit = { by: String(o.receipt.by || '').slice(0, 60), at: String(o.receipt.at || '').slice(0, 30), seqTo: this.v.seq };
         out.inTransit = this.v.inTransit;
       }
       for (const it of o.items) {
+        if (typeof it.u === 'string' && /^WU1\./.test(it.t)) {   // v1.44.0: the app update, once in the pack
+          const w = Array.isArray(it.w) ? it.w : [];
+          if (w.indexOf(this.v.deviceId) === -1) continue;
+          const f = it.u.slice(0, 40), v = String(it.v || '').slice(0, 40);
+          c.upd = (c.upd || []).filter((x) => x.f !== f);   // a newer update from the same version replaces the older one
+          c.upd.push({ f, v, w: w.slice(0, 3000), t: it.t, at: this.now() });
+          if (!out.update && (!this.rel || this.rel === f)) out.update = it.t;   // the update for the version I run
+          continue;
+        }
         let io; try { io = Bundle.parseOuter(it.t); } catch (e) { continue; }
         if (io.k !== 'R') continue;
         if (io.to === this.v.deviceId) {
@@ -466,6 +551,7 @@
       if (body.kind !== 'reply' || body.device !== this.v.deviceId) throw new PhoneError('MISMATCH', 'Unexpected reply');
       if (body.inReplyTo !== null && (this.v.recentBundles || []).indexOf(body.inReplyTo) === -1) throw new PhoneError('MISMATCH', 'This reply does not answer a bundle from this phone');
       if (this.v.lastReplyAt && body.created <= this.v.lastReplyAt) throw new PhoneError('OLD', 'This reply is older than the data already on the phone');
+      if (body.inReplyTo) this.markGiven([body.inReplyTo]);
       // a station replaced by its standby: its replies are refused once this phone has synced with the new one
       if ((body.epoch || 0) < (this.v.epoch || 0)) throw new PhoneError('OLD_STATION', 'This reply comes from a station that was replaced');
       const r = body.receipt || { accepted: [], rejected: [], held: [], flagged: [], remap: {} };
@@ -481,6 +567,14 @@
       this.v.rejected = rejected.concat(this.v.rejected || []).slice(0, 100);
       this.applySlice(body);
       this.v.lastReplyAt = body.created;
+      this.v.vh = body.vh || '';
+      // v1.33.0: whom I seal previews for, whom I read, and which previews the station has now made official
+      this.v.readers = Array.isArray(body.readers) ? body.readers.filter((x) => x && typeof x.id === 'string' && typeof x.ecdh === 'string').slice(0, 12) : (this.v.readers || []);
+      if (Array.isArray(body.team)) { const tm = {}; body.team.forEach((x) => { if (x && typeof x.id === 'string') tm[x.id] = { sign: x.sign, email: x.email, name: x.name }; }); this.v.team = tm; }
+      if (this.v.view && this.v.view.length) {
+        const seen = new Set(body.seen || []), cut = this.now() - PREVIEW_DAYS * 86400e3;
+        this.v.view = this.v.view.filter((x) => !seen.has(x.bundle) && x.got > cut);
+      }   // v1.31.0: sent back so the station knows whether the views are current
       this.meta.lastSync = body.created;
       if (this.v.profile && this.v.profile.email) { this.meta.email = this.v.profile.email; this.meta.name = this.v.profile.name; }   // changed on the station
       if (done.size || !this.v.pending.length) this.v.inTransit = null;

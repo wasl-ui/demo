@@ -1,9 +1,9 @@
-/* count-cap.js — the 30 rule: in the app's screens, a count above 30 is not shown (dates, years, durations, pages,
+/* count-cap.js — the 60 rule (30 until 1.40.7): in the app's screens, a count above 60 is not shown (dates, years, durations, pages,
    percentages, times, ids and phone numbers are left as they are). Used by the phone app, and by the master station
    while it previews a person's screens. */
 (function () {
   'use strict';
-  const COUNT_CAP = 30;
+  const COUNT_CAP = 60;   // v1.40.8: 60 (was 30)
   const SKIP = { INPUT: 1, TEXTAREA: 1, SCRIPT: 1, STYLE: 1 };   // option texts are capped too (their values are untouched)
   function capText(t) {
     return t.replace(/(^|[^\d\-\/:.,%٪+A-Za-z_])(\d{2,5})(?![\d\-\/:.,%٪A-Za-z_])/g, (m, pre, num, off, all) => {
@@ -16,7 +16,15 @@
   }
   function capNode(root) {
     if (!root) return;
-    if (root.nodeType === 3) { const p = root.parentElement; if (p && !SKIP[p.tagName] && !p.closest('[data-no-cap]')) { const v = capText(root.nodeValue); if (v !== root.nodeValue) root.nodeValue = v; } return; }
+    if (root.nodeType === 3) {
+      const p = root.parentElement;
+      if (p && !SKIP[p.tagName] && !p.closest('[data-no-cap]')) {
+        let v = capText(root.nodeValue);
+        if (!v.trim() && root.nodeValue.trim()) v = '—';   // v1.40.7: a number alone (a tile, a badge) shows «—», never an empty box
+        if (v !== root.nodeValue) root.nodeValue = v;
+      }
+      return;
+    }
     if (root.nodeType !== 1 || SKIP[root.tagName] || root.closest('[data-no-cap]')) return;
     const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
     let n; const list = []; while ((n = w.nextNode())) list.push(n);

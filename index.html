@@ -54,7 +54,7 @@
       border-radius: 9999px; background: #fff; box-shadow: 0 8px 20px rgba(15,23,42,.18); display: flex; align-items: center;
       justify-content: center; transform: translateY(-60px); opacity: 0; pointer-events: none; }
     #ptrIndicator.ptr-anim { transition: transform .2s ease, opacity .2s ease; }
-    #ptrIndicator .ptr-ring { width: 22px; height: 22px; border-radius: 9999px; border: 3px solid #e9ecea; border-top-color: #45b982; }
+    #ptrIndicator .ptr-ring { width: 22px; height: 22px; border-radius: 9999px; border: 3px solid #e9ecea; border-top-color: var(--th-acc, #45b982); }
     #ptrIndicator.ptr-spin .ptr-ring { animation: ptrspin .8s linear infinite; }
     @keyframes ptrspin { to { transform: rotate(360deg); } }
       .mRow input::placeholder, #rfPhone::placeholder, #ccForceNote::placeholder { color: #a3aab5; opacity: 1; }
@@ -286,8 +286,9 @@
             <div class="flex items-center gap-2">
               <h2 id="userName" class="text-sm font-bold text-slate-900 leading-tight">المدرس</h2>
               <span id="userTier" dir="ltr" class="hidden text-[10px] font-bold num-font px-1.5 py-px rounded bg-slate-100 text-slate-600 border border-slate-200"></span>
+              <span id="userLocationText" class="text-xs text-slate-500 font-medium"></span>
             </div>
-            <p id="userLocationText" class="text-xs text-slate-500 mt-0.5 font-medium"></p>
+            <p id="userSlogan" class="handwritten-chalk">المتابعة نصف العمل</p>
           </div>
         </div>
 
@@ -336,17 +337,6 @@
       <!-- ========================================== -->
       <section id="viewDashboard" class="space-y-4">
         
-        <!-- Chalkboard Banner -->
-        <div class="rounded-2xl py-3.5 px-5 chalkboard-bg text-white flex flex-col items-center justify-center text-center relative overflow-hidden border border-olive-700/70 shadow-sm">
-          <div class="absolute inset-0 opacity-10 pointer-events-none" style="background-image: radial-gradient(#ffffff 0.6px, transparent 0.6px); background-size: 16px 16px;"></div>
-          
-          <div class="relative z-10 flex flex-col items-center justify-center gap-1">
-            <h2 class="handwritten-chalk text-xl sm:text-2xl font-bold py-0.5 select-none leading-normal">
-              المتابعة نصف العمل
-            </h2>
-            <div class="w-16 h-[1px] bg-white/30 rounded-full"></div>
-          </div>
-        </div>
 
         <!-- Supervisor Quick Notification Alert Banner (T2-T4) -->
         <div id="supervisorAlertBanner" class="hidden p-4 bg-amber-50 border border-amber-300 rounded-2xl flex items-center justify-between cursor-pointer" style="position:fixed;left:12px;right:12px;bottom:20px;z-index:55;max-width:28rem;margin:0 auto;box-shadow:0 18px 40px -12px rgba(15,23,42,.45);transition:opacity .7s" onclick="openNotificationsModal()">
@@ -419,7 +409,7 @@
                 </div>
                 <div>
                   <h3 class="text-base font-extrabold text-slate-900">طلبات الدروس</h3>
-                  <p id="dashRequestsText" class="text-xs text-slate-500 font-semibold mt-0.5"><span class="itip"><span role="button" tabindex="0" onclick="itipToggle(this, event)" onkeydown="itipKey(this, event)" aria-label="معلومة">ⓘ</span><span class="itip-t hidden">طلبات التحاق الطلاب بدروس جديدة</span></span></p>
+                  <p id="dashRequestsText" class="text-xs text-slate-500 font-semibold mt-0.5">طلبات الالتحاق بالدروس</p>
                 </div>
               </div>
               <span class="w-8 h-8 inline-flex items-center justify-center text-sky-800 bg-sky-100 rounded-xl">
@@ -450,7 +440,7 @@
                 </div>
                 <div>
                   <h3 class="text-base font-extrabold text-slate-900">طلبات الدروس</h3>
-                  <p id="dashRequestsText2" class="text-xs text-slate-500 font-semibold mt-0.5"><span class="itip"><span role="button" tabindex="0" onclick="itipToggle(this, event)" onkeydown="itipKey(this, event)" aria-label="معلومة">ⓘ</span><span class="itip-t hidden">طلبات التحاق الطلاب بدروس جديدة</span></span></p>
+                  <p id="dashRequestsText2" class="text-xs text-slate-500 font-semibold mt-0.5">طلبات الالتحاق بالدروس</p>
                 </div>
               </div>
               <span class="w-8 h-8 inline-flex items-center justify-center text-sky-800 bg-sky-100 rounded-xl">
@@ -539,7 +529,7 @@
             .stp::before{content:attr(data-n);position:absolute;inset-inline-start:0;top:10px;width:22px;height:22px;border-radius:50%;background:#fff;border:2px solid #0f6b52;color:#0f6b52;font-weight:800;font-size:12px;line-height:18px;text-align:center;box-sizing:border-box;z-index:1}
             .stp::after{content:'';position:absolute;inset-inline-start:10px;top:32px;bottom:-22px;width:2px;background:#cfd8d3}
             .stp:last-child::after,.stp.stp-end::after{display:none}
-            .stp.done::before{content:'✓';background:#0f6b52;color:#fff}
+            .stp.done::before{content:'✓';background:var(--th-p,#0f6b52);color:#fff}
             #attendanceRosterBlock.stp::before{top:0}#attendanceRosterBlock.stp::after{top:22px}
             #attendanceSaveBlock.stp::before{top:11px}
           </style>
@@ -587,12 +577,11 @@
                 <div class="flex items-center gap-2">
                   <h3 class="text-sm font-extrabold text-slate-800">الحضور</h3>
                   <span id="attendanceStatsPill" class="hidden text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-800 num-font">
-                    <span id="presentSummaryCount" class="text-olive-700">0 حاضر</span> • <span id="absentSummaryCount" class="text-red-600">0 غائب</span>
+                    <span id="presentSummaryCount" style="color:#1f7a4d">0 حاضر</span> • <span id="absentSummaryCount" class="text-red-600">0 غائب</span>
                   </span>
                 </div>
                 <div class="flex items-center gap-1.5">
-                  <button type="button" onclick="setAllAttendanceState(true)" title="الكل حاضر" aria-label="الكل حاضر" class="text-[11px] font-extrabold text-olive-900 bg-olive-100 border border-olive-300 px-2 py-0.5 rounded-lg hover:bg-olive-200 cursor-pointer">✓ الكل</button>
-                  <button type="button" onclick="setAllAttendanceState(false)" title="الكل غائب" aria-label="الكل غائب" class="text-[11px] font-extrabold text-red-900 bg-red-100 border border-red-300 px-2 py-0.5 rounded-lg hover:bg-red-200 cursor-pointer">✗ الكل</button>
+                  <button type="button" id="attMgmtBtn" onclick="toggleAttMgmt()" title="إدارة الطلاب" aria-label="إدارة الطلاب" class="text-[11px] font-extrabold text-olive-900 bg-olive-100 border border-olive-300 px-2 py-1 rounded-lg hover:bg-olive-200 cursor-pointer inline-flex items-center gap-1"></button>
                 </div>
               </div>
 
@@ -621,9 +610,13 @@
 
           </div>
           <div id="mcTabStu" class="hidden space-y-3">
+            <div data-tiphost>
             <div class="flex items-center gap-2">
               <input type="text" id="mcStuSearch" oninput="renderCourseStudentsList()" placeholder="بحث في طلاب هذا الدرس..." class="flex-1 px-3 py-2.5 glass-card rounded-2xl text-slate-900 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-olive-600" />
               <button type="button" onclick="openAddStudentForCurrentCourse()" class="px-3 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold shadow-sm cursor-pointer whitespace-nowrap">+ طالب</button>
+              <span id="mcRateTip" class="hidden"></span>
+            </div>
+            <div class="tipBelow hidden mt-1 text-[11px] font-bold text-slate-600 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2">النسبة: آخر 6 أشهر.</div>
             </div>
             <div id="mcStuList" class="space-y-2.5"></div>
           </div>
@@ -725,16 +718,6 @@
       </section>
 
       <section id="viewActivities" class="hidden space-y-4">
-        <!-- Chalkboard Banner (same slogan in الأنشطة, indigo identity) -->
-        <div id="actBanner" class="rounded-2xl px-5 chalkboard-bg text-white flex flex-col items-center justify-center text-center relative overflow-hidden border border-[#5f68d8]/70 shadow-sm" style="padding-top:6px;padding-bottom:6px">
-          <div class="absolute inset-0 opacity-10 pointer-events-none" style="background-image: radial-gradient(#ffffff 0.6px, transparent 0.6px); background-size: 16px 16px;"></div>
-          <div class="relative z-10 flex flex-col items-center justify-center">
-            <!-- v1.41.4: thinner (same text size): less padding, no line under the text -->
-            <h2 class="handwritten-chalk text-xl sm:text-2xl font-bold select-none" style="line-height:1.4">
-              المتابعة نصف العمل
-            </h2>
-          </div>
-        </div>
         <div id="actSubTabs" class="hidden grid grid-cols-2 gap-1 p-1 rounded-2xl bg-slate-100" role="tablist" aria-label="الأنشطة">
           <button type="button" data-action="act-view" data-v="class" id="actVTabClass" class="py-2 rounded-xl text-xs font-extrabold cursor-pointer leading-tight">متابعة مجلس الصف</button>
           <button type="button" data-action="act-view" data-v="members" id="actVTabMembers" class="py-2 rounded-xl text-xs font-extrabold cursor-pointer">الصفوف</button>
@@ -1386,6 +1369,14 @@
       <p id="reqStepTitle" class="text-xs font-extrabold text-sky-800"></p>
 
       <div id="reqStep1" class="space-y-3">
+        <div>
+          <button type="button" id="rfPasteLink" onclick="rfPasteToggle()" class="text-[11px] font-extrabold text-sky-700 underline cursor-pointer">لصق نص الطلب</button>
+          <div id="rfPasteBox" class="hidden space-y-2 mt-2">
+            <textarea id="rfPasteText" rows="6" maxlength="1500" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500"></textarea>
+            <button type="button" onclick="rfPasteRun()" class="w-full py-2.5 bg-sky-600 hover:bg-sky-500 text-white text-xs font-extrabold rounded-xl cursor-pointer">ملء النموذج</button>
+          </div>
+          <p id="rfPasteMsg" class="hidden mt-2 text-[11px] font-bold text-emerald-900 bg-emerald-50 border border-emerald-300 rounded-xl px-3 py-2"></p>
+        </div>
         <div><label class="block text-xs font-bold text-slate-700 mb-1">الاسم واللقب <b class="text-red-600">*</b></label><input id="rfName" type="text" maxlength="80" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs sm:text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500" placeholder="مثال: عبد الرحمان بن علي" /></div>
         <div><label class="block text-xs font-bold text-slate-700 mb-1">رقم الهاتف <b class="text-red-600">*</b></label><input id="rfPhone" type="tel" inputmode="tel" maxlength="20" dir="ltr" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs sm:text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500" placeholder="ادخل رقم الهاتف" /></div>
         <div><label class="block text-xs font-bold text-slate-700 mb-1">نوع الدرس الذي يطلبه <b class="text-red-600">*</b></label><div id="rfCourseTypeSeg"></div><input type="hidden" id="rfCourseType"></div>
@@ -1504,6 +1495,22 @@
     </button>
   </div>
 
+  <div id="confirmLeaveClassModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+    <div class="relative bg-white rounded-3xl max-w-sm w-full p-5 shadow-float border border-slate-100 text-center space-y-4">
+      <button type="button" id="confirmLeaveClassX" onclick="classLeaveChoose('stay')" aria-label="إغلاق" title="إغلاق" style="position:absolute;top:12px;right:12px;width:32px;height:32px;border-radius:999px;border:0;background:#f1f5f9;color:#475569;display:flex;align-items:center;justify-content:center;cursor:pointer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <div class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center mx-auto">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 2m6-2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+      </div>
+      <div>
+        <h3 class="text-sm font-bold text-slate-900 mb-1">لم تحفظ الحضور بعد</h3>
+        <p class="text-xs text-slate-500 leading-relaxed">غيّرتَ الحضور ولم تحفظه. احفظه قبل الخروج حتى لا تضيع البيانات.</p>
+      </div>
+      <div class="flex gap-2 pt-1">
+        <button type="button" onclick="classLeaveChoose('save')" class="flex-1 py-2.5 bg-olive-700 hover:bg-olive-600 text-white font-bold rounded-xl text-xs cursor-pointer">حفظ ثم الخروج</button>
+        <button type="button" onclick="classLeaveChoose('drop')" class="flex-1 py-2.5 bg-white text-slate-500 font-bold rounded-xl text-xs cursor-pointer" style="border:1px solid #e2e8f0">خروج دون حفظ</button>
+      </div>
+    </div>
+  </div>
   <div id="confirmLeaveAttendanceModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
     <div class="bg-white rounded-3xl max-w-sm w-full p-5 shadow-float border border-slate-100 text-center space-y-4">
       <div class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center mx-auto">
@@ -1571,7 +1578,7 @@
       contrib: { open: false, month: '', data: null, q: '', busy: false, cls: '', draft: {} },
       mc: { code: null, tab: 'att' },
       actView: 'members', actViewInit: false,
-      cls: { data: null, busy: false, tab: 'att', month: '', date: '', q: '', draft: {}, attDraft: {} },
+      cls: { data: null, busy: false, tab: 'att', month: '', date: '', week: '', dateSet: false, q: '', draft: {}, attDraft: {}, flagDraft: {} },
       majlis: { data: null, busy: false, form: null, doneFor: '', fBranch: '', fStatus: '' },
       pub: { data: null, busy: false, q: '', hits: [], searching: false, more: false, newOpen: false, working: '', pending: {}, inflight: null, tab: 'att', abs: null, absBusy: false },
       eduReady: false, eduLoaded: false, gen: 0, deptLoadedAt: {}, loginTiers: {},
@@ -1717,6 +1724,7 @@
     function applyInitData(response) {
       AppState.currentUser = response.user;
       AppState.courses = response.courses || [];
+      if (window.WaslSetCourses) WaslSetCourses(AppState.courses.filter(c => c.isOwnCourse && (!c.status || c.status === 'نشط') && dayIdx(c.day) >= 0).map(c => [c.code, dayIdx(c.day)]));   // v1.49.2: for the reminder after a lesson with no attendance
       AppState.students = response.students || [];
       AppState.syllabus = response.syllabus || [];
       AppState.books = response.books || [];
@@ -1870,6 +1878,7 @@
     // ===== الأنشطة =====
     function applyActData(resp) {
       AppState.geoEnabled = resp.geoEnabled === true;
+      if (window.WaslSetA2Plan) WaslSetA2Plan(resp.a2 || null);
       AppState.act = Object.assign({}, resp.act, { classes: resp.classes || [], members: resp.members || [], reports: resp.reports || null, team: resp.team || null, setup: resp.setup || {}, areas: resp.areas || null });
       AppState.actState.filter = (AppState.geoEnabled && resp.defaultFilter === 'geo') ? 'geo' : 'teacher';
       AppState.actDefaultFilter = AppState.actState.filter;
@@ -1885,6 +1894,7 @@
       const dept = AppState.dept, inAct = dept === 'act', inCeo = dept === 'ceo';
       const both = AppState.departments.length > 1;
       const shell = document.getElementById('appShell'); if (shell) shell.dataset.dept = dept;
+      document.documentElement.dataset.theme = dept;   /* v1.51.1: one colour palette per department */
       const tabs = document.getElementById('deptTabs');
       if (tabs) {
         tabs.classList.toggle('hidden', !both);
@@ -2152,11 +2162,11 @@
       switchView('viewActivities');
     }
 
-    function setDept(d) { if (AppState.departments.includes(d) && d !== AppState.dept) switchToDept(d); }
+    function setDept(d) { if (AppState.departments.includes(d) && d !== AppState.dept) classLeaveGuard(() => switchToDept(d)); }
 
     function toggleDept() {
       if (AppState.departments.length < 2) return;
-      switchToDept(AppState.dept === 'edu' ? 'act' : 'edu');
+      classLeaveGuard(() => switchToDept(AppState.dept === 'edu' ? 'act' : 'edu'));
     }
 
     async function switchToDept(d) {
@@ -2204,7 +2214,7 @@
       const avail = ['class', 'members', 'pub', 'majlis'].filter(v => vw[v]);
       if (!avail.includes(AppState.actView)) AppState.actView = avail[0] || 'members';
       // v1.41.3: the slogan only on the first tab, as in «التعليم» (on its home only)
-      document.getElementById('actBanner').classList.toggle('hidden', AppState.actView !== (avail[0] || 'members'));
+      /* v1.51.0: the slogan lives in the header */
       const tabs = document.getElementById('actSubTabs');
       tabs.classList.toggle('hidden', avail.length < 2);
       tabs.classList.toggle('grid-cols-3', avail.length === 3); tabs.classList.toggle('grid-cols-2', avail.length !== 3);   // 4 views → 2 × 2
@@ -2303,7 +2313,7 @@
           const cur = a4 && d.byClass && sel !== '' ? d.byClass.find(x => x.key === (sel === '__none' ? '' : sel)) : null;
           const tv = cur || sm;
           if (a4 && sm) html += `<div class="grid grid-cols-3 gap-2 text-center">${tile('المعلنة', tv.declared)}${tile('المدفوعة', tv.paid)}<div class="rounded-xl bg-slate-50 border border-slate-200 p-2"><div class="text-[10px] font-bold text-slate-500">الفارق</div><div class="pt-0.5">${contribPctHtml(tv.pct)}</div></div></div>
-            <p class="text-[11px] text-slate-500">${cur ? 'صف: <b>' + escapeHtml(cur.label) + '</b> · ' : ''}محتسب لـ <b class="num-font">${tv.counted}</b> فرداً · بلا تسجيل هذا الشهر: <b class="num-font">${tv.missing}</b> · بلا مبلغ معلن: <b class="num-font">${tv.noDeclared}</b></p>`;
+            <p class="text-[11px] text-slate-500">${cur ? 'صف: <b>' + escapeHtml(cur.label) + '</b> · ' + (cur.handed === true ? 'سلّم A2 المساهمة ✓ · ' : cur.handed === false ? 'لم يؤكد A2 التسليم بعد · ' : '') + 'دفع حسب A2: <b class="num-font">' + (cur.a2Paid || 0) + '/' + cur.members + '</b> · ' : ''}محتسب لـ <b class="num-font">${tv.counted}</b> فرداً · بلا تسجيل هذا الشهر: <b class="num-font">${tv.missing}</b> · بلا مبلغ معلن: <b class="num-font">${tv.noDeclared}</b></p>`;
           if (a4 && d.byClass && d.byClass.length) {
             html += `<label class="text-[10px] font-bold text-slate-500 space-y-1 block">الصف<select onchange="contribClass(this.value)" class="w-full px-2 py-2 rounded-xl border border-slate-300 text-xs bg-white font-semibold text-slate-800"><option value="">كل الصفوف (مقارنة)</option>${d.byClass.map(x => `<option value="${escapeHtml(x.key === '' ? '__none' : x.key)}" ${sel === (x.key === '' ? '__none' : x.key) ? 'selected' : ''}>${escapeHtml(x.label)} (${x.members})</option>`).join('')}</select></label>`;
             if (sel === '') html += `<div class="rounded-xl border border-slate-200 divide-y divide-slate-100 overflow-hidden">${d.byClass.map(x => `<button type="button" data-action="contrib-class" data-key="${escapeHtml(x.key === '' ? '__none' : x.key)}" class="w-full flex items-center justify-between gap-2 px-3 py-2 text-right cursor-pointer hover:bg-slate-50"><span class="text-xs font-extrabold text-slate-800">${escapeHtml(x.label)} <span class="num-font text-[10px] text-slate-400">${x.members}</span></span><span class="flex items-center gap-2 text-[11px] text-slate-600"><span>مدفوع <b class="num-font">${x.paid}</b> من <b class="num-font">${x.declared}</b></span>${contribPctHtml(x.pct)}</span></button>`).join('')}</div>`;
@@ -2312,11 +2322,14 @@
           const q = normalizeSearch(c.q), ro = !!AppState.preview;
           const card = r => {
             const o = r.declared === null ? '' : String(r.declared), dirty = draftHas(c.draft, r.id), v = dirty ? c.draft[r.id] : o;
+            // v1.50.0: the amounts are typed here, on the station (declared once, paid each month); the A2 only marks «paid / not paid» on his phone
+            const PD = (c.pdraft = c.pdraft || {})[c.month] || {}, po = r.paid === null ? '' : String(r.paid), pdirty = draftHas(PD, r.id), pv = pdirty ? PD[r.id] : po;
+            const fl = r.flag === 1 ? '<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200">A2: دفع</span>' : r.flag === 0 ? '<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-lg bg-red-50 text-red-700 border border-red-200">A2: لم يدفع</span>' : '';
             return `<div class="p-3 rounded-xl border border-slate-200 space-y-2" data-contrib-row="${escapeHtml(r.id)}">
-              <div class="flex items-center justify-between gap-2"><div class="text-sm font-extrabold text-slate-900">${escapeHtml(r.name)}</div>${contribPctHtml(r.pct)}</div>
+              <div class="flex items-center justify-between gap-2"><div class="text-sm font-extrabold text-slate-900">${escapeHtml(r.name)}</div><span class="flex items-center gap-1.5">${fl}${contribPctHtml(r.pct)}</span></div>
               <div class="grid grid-cols-2 gap-2">
                 <label class="text-[10px] font-bold text-slate-500 space-y-1 block">المعلنة (د.ت)<input data-id="${escapeHtml(r.id)}" data-orig="${escapeHtml(o)}" value="${escapeHtml(v)}" oninput="contribDraft(this)" ${ro ? 'disabled' : ''} inputmode="decimal" class="w-full px-2 py-2 rounded-lg border ${dirty ? 'border-[#5f68d8] bg-[#f2f3fe]' : 'border-slate-300 bg-white'} text-sm num-font"></label>
-                <div class="text-[10px] font-bold text-slate-500 space-y-1"><div>المدفوعة (د.ت)</div><div class="w-full px-2 py-2 rounded-lg border border-slate-200 bg-slate-50 text-sm num-font ${r.paid === null ? 'text-slate-400' : 'text-slate-800'}">${r.paid === null ? 'لم تُسجَّل' : r.paid}</div></div></div>
+                <label class="text-[10px] font-bold text-slate-500 space-y-1 block">المدفوعة (د.ت)<input data-id="${escapeHtml(r.id)}" data-orig="${escapeHtml(po)}" value="${escapeHtml(pv)}" oninput="contribPDraft(this)" ${ro ? 'disabled' : ''} inputmode="decimal" placeholder="لم تُسجَّل" class="w-full px-2 py-2 rounded-lg border ${pdirty ? 'border-[#5f68d8] bg-[#f2f3fe]' : 'border-slate-300 bg-white'} text-sm num-font"></label></div>
               <div class="text-[11px] text-slate-500">مجموع آخر 12 شهراً: <b class="num-font">${r.total12}</b> د.ت</div></div>`;
           };
           let rows = d.rows.filter(r => !q || normalizeSearch(r.name).includes(q));
@@ -2332,7 +2345,7 @@
         }
       }
       box.innerHTML = html;
-      draftBtn('contribSaveAll', Object.keys(c.draft).length, 'حفظ التعديلات');
+      draftBtn('contribSaveAll', contribDraftN(), 'حفظ التعديلات');
     }
     async function contribLoad() {
       const c = AppState.contrib; if (!c.month) c.month = contribMonths()[0];
@@ -2342,6 +2355,14 @@
         if (r && r.success) c.data = r; else showToast((r && r.error) || 'تعذر التحميل', 'error');
       } catch (e) { showToast(e.message, 'error'); }
       c.busy = false; renderContrib();
+    }
+    function contribDraftN() { const c = AppState.contrib; return Object.keys(c.draft).length + Object.keys((c.pdraft || {})[c.month] || {}).length; }
+    function contribPDraft(i) {
+      const c = AppState.contrib, D = ((c.pdraft = c.pdraft || {})[c.month] = c.pdraft[c.month] || {}), id = i.dataset.id;
+      if (i.value.trim() === i.dataset.orig) delete D[id]; else D[id] = i.value;
+      const on = draftHas(D, id);
+      i.classList.toggle('border-[#5f68d8]', on); i.classList.toggle('bg-[#f2f3fe]', on); i.classList.toggle('border-slate-300', !on); i.classList.toggle('bg-white', !on);
+      draftBtn('contribSaveAll', contribDraftN(), 'حفظ التعديلات');
     }
     function contribClass(v) { AppState.contrib.cls = v; renderContrib(); }
     function contribMonthChange(v) { AppState.contrib.month = v; contribLoad(); }
@@ -2354,69 +2375,88 @@
       if (i.value.trim() === i.dataset.orig) delete c.draft[id]; else c.draft[id] = i.value;
       const on = draftHas(c.draft, id);
       i.classList.toggle('border-[#5f68d8]', on); i.classList.toggle('bg-[#f2f3fe]', on); i.classList.toggle('border-slate-300', !on); i.classList.toggle('bg-white', !on);
-      draftBtn('contribSaveAll', Object.keys(c.draft).length, 'حفظ التعديلات');
+      draftBtn('contribSaveAll', contribDraftN(), 'حفظ التعديلات');
     }
     async function contribSaveAll() {
-      const c = AppState.contrib, ids = Object.keys(c.draft);
-      if (!ids.length) { showToast('لا تغيير للحفظ', 'info'); return; }
-      const items = [];
-      for (const id of ids) {
-        const v = String(c.draft[id]).trim().replace(',', '.');
-        if (v !== '' && !(Number(v) >= 0)) { const r = c.data && c.data.rows.find(x => x.id === id); showToast('المبلغ غير صالح' + (r ? ' لـ ' + r.name : ''), 'error'); return; }
-        items.push({ studentId: id, amount: v === '' ? 0 : v });
-      }
+      const c = AppState.contrib, ids = Object.keys(c.draft), PD = (c.pdraft || {})[c.month] || {}, pids = Object.keys(PD);
+      if (!ids.length && !pids.length) { showToast('لا تغيير للحفظ', 'info'); return; }
+      const num = (id, v) => { v = String(v).trim().replace(',', '.'); if (v !== '' && !(Number(v) >= 0)) { const r = c.data && c.data.rows.find(x => x.id === id); showToast('المبلغ غير صالح' + (r ? ' لـ ' + r.name : ''), 'error'); return null; } return v; };
+      const items = [], paid = [];
+      for (const id of ids) { const v = num(id, c.draft[id]); if (v === null) return; items.push({ studentId: id, amount: v === '' ? 0 : v }); }
+      for (const id of pids) { const v = num(id, PD[id]); if (v === null) return; if (v !== '') paid.push({ studentId: id, amount: v }); }   // an empty box is "not recorded": nothing to send
       showLoading('الرجاء الانتظار');
       try {
-        const r = await callBackend({ action: 'actSetDeclaredMany', items: items });
+        let r = { success: true };
+        if (items.length) r = await callBackend({ action: 'actSetDeclaredMany', items: items });
+        if (r && r.success && paid.length) r = await callBackend({ action: 'actSetPaidMany', month: c.month, items: paid });
         hideLoading();
-        if (r && r.success) { c.draft = {}; showToast(r.message || 'تم الحفظ', 'success'); await contribLoad(); }
+        if (r && r.success) { c.draft = {}; (c.pdraft = c.pdraft || {})[c.month] = {}; showToast(r.message || 'تم الحفظ', 'success'); await contribLoad(); }
         else showToast((r && r.error) || 'تعذر الحفظ', 'error');   // drafts stay untouched
       } catch (e) { hideLoading(); showToast(e.message, 'error'); }
     }
 
 
 
-    // ===== متابعة مجلس الصف (A2): المستوى 7 في صفه — الحضور الأسبوعي | المساهمة الشهرية =====
+    // ===== متابعة مجلس الصف (A2): المستوى 7 في صفه — نشاط الصف (شهري) | الدرس العام (أسبوعي) | المساهمة =====
     const AR_MONTHS = ['جانفي', 'فيفري', 'مارس', 'أفريل', 'ماي', 'جوان', 'جويلية', 'أوت', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
     const AR_DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
     function monthLabel(m) { const p = String(m).split('-'); return (AR_MONTHS[Number(p[1]) - 1] || m) + ' ' + p[0]; }
     function isoLocal(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
-    function dateLabel(iso) { const d = new Date(iso + 'T12:00:00'); return AR_DAYS[d.getDay()] + ' <span dir="ltr" class="num-font inline-block">' + iso + '</span>'; }
+    function dateLabel(iso) { const d = new Date(iso + 'T12:00:00'); return AR_DAYS[d.getDay()] + ' <span dir="ltr" class="num-font inline-block">' + formatDateDisplay(iso) + '</span>'; }
     function shiftDate(iso, days) { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() + days); return isoLocal(d); }
-    // the day/month values come back fast; the lesson-attendance statistics (rate, streak) are heavier, so they are fetched afterwards and merged in
+    // v1.50.0: three tabs, one data set at a time (C.data): نشاط الصف (monthly roll-call), الدرس العام (the level-7 members, week by week), المساهمة («paid / not paid», then handed over)
+    function mondayOf(iso) { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return isoLocal(d); }
+    function classRollKey() { const C = AppState.cls; return C.tab === 'pub' ? 'w' + C.week : C.date; }
     async function classLoad(quick) {
-      const C = AppState.cls; if (!C.month) C.month = contribMonths()[0]; if (!C.date) C.date = isoLocal(new Date());
-      const keep = (quick && C.data) ? C.data : null, first = !C.data;
+      const C = AppState.cls, tab = C.tab, t = isoLocal(new Date());
+      if (!C.month) C.month = contribMonths()[0]; if (!C.date) C.date = t; if (!C.week) C.week = mondayOf(t);
+      const mine = C.req = (C.req || 0) + 1;
       C.busy = true; renderClass();
       try {
-        const r = await callBackend({ action: 'actClassInit', month: C.month, date: C.date, light: true });
-        if (r && r.success) {
-          if (keep) { const old = {}; keep.rows.forEach(x => { old[x.id] = x; }); r.rows.forEach(x => { if (old[x.id]) x.att = old[x.id].att; }); r.summary.avgRate = keep.summary.avgRate; r.summary.streak3 = keep.summary.streak3; }
-          C.data = r; C.err = '';
-        } else { C.err = (r && (r.error || r.code)) || 'تعذر التحميل'; showToast(C.err, 'error'); }
-      } catch (e) { C.err = e.message || 'تعذر الاتصال'; showToast(C.err, 'error'); }
+        let r;
+        if (tab === 'pay') r = await callBackend({ action: 'actCFlagInit', month: C.month });
+        else if (tab === 'pub') r = await callBackend({ action: 'actPubL7Init', date: C.week });
+        else {
+          r = await callBackend({ action: 'actClassInit', month: C.month, date: C.date });
+          // the date shown is the day fixed for that month (once it came), unless he chose another date himself
+          if (r && r.success && !C.dateSet && r.day && r.day.date && r.day.date <= t && r.day.date !== C.date) { C.date = r.day.date; r = await callBackend({ action: 'actClassInit', month: C.month, date: C.date }); }
+        }
+        if (mine !== C.req) return;
+        if (r && r.success) { C.data = r; C.err = ''; if (quick) refreshA2Plan(); } else { C.err = (r && (r.error || r.code)) || 'تعذر التحميل'; showToast(C.err, 'error'); }
+      } catch (e) { if (mine !== C.req) return; C.err = e.message || 'تعذر الاتصال'; showToast(C.err, 'error'); }
       C.busy = false; renderClass();
-      if (first && C.data) classLoadStats();
     }
-    async function classLoadStats() {
-      const C = AppState.cls;
+    async function refreshA2Plan() { try { const r = await callBackend({ action: 'actInit' }); if (r && r.success && window.WaslSetA2Plan) WaslSetA2Plan(r.a2 || null); } catch (e) { /* the reminders keep their last list */ } }
+    function classLoadStats() { /* v1.50.0: the statistics come with the list, nothing more to fetch */ }
+    // v1.51.7: leaving «نشاط الصف» / «الدرس العام» with a changed, unsaved roll-call asks first (same idea as the education courses).
+    let _classLeaveGo = null;
+    function classDirty() {
       try {
-        const r = await callBackend({ action: 'actClassInit', month: C.month, date: C.date });
-        if (!(r && r.success) || !C.data) return;
-        const st = {}; r.rows.forEach(x => { st[x.id] = x.att; });
-        C.data.rows.forEach(x => { if (st[x.id]) x.att = st[x.id]; });
-        C.data.summary.avgRate = r.summary.avgRate; C.data.summary.streak3 = r.summary.streak3;
-        if (!C.busy) { if (C.fu) renderClass(); else renderClassList(); }
-      } catch (e) { /* the statistics are optional: the roll-call and contributions already work */ }
+        const C = AppState.cls; if (!C || !C.data || AppState.preview || AppState.dept !== 'act' || AppState.actView !== 'class' || (C.tab !== 'att' && C.tab !== 'pub')) return false;
+        const D = C.attDraft[classRollKey()]; if (!D) return false;
+        return C.data.rows.some(r => D[r.id] !== undefined && D[r.id] !== ((r.today !== null && r.today !== undefined) ? r.today : 1));
+      } catch (e) { return false; }
     }
-    function classTab(t) { AppState.cls.tab = t; renderClass(); }
-    function classMonthPick(m) { const C = AppState.cls; if (!m || !contribMonths().includes(m) || m === C.month) return; C.month = m; classLoad(true); }
-    function classDatePick(v) { const C = AppState.cls, t = isoLocal(new Date()); if (!/^\d{4}-\d{2}-\d{2}$/.test(v) || v > t || v < shiftDate(t, -119) || v === C.date) return; C.date = v; classLoad(true); }
-    function classMonthShift(n) { const C = AppState.cls, list = contribMonths(), i = list.indexOf(C.month) - n; if (i < 0 || i >= list.length) return; C.month = list[i]; classLoad(true); }
-    function classDateShift(n) { const C = AppState.cls, t = isoLocal(new Date()), d = n === 0 ? t : shiftDate(C.date, n * 7); if (d > t || d < shiftDate(t, -119)) return; C.date = d; classLoad(true); }
+    function classLeaveGuard(go) {
+      if (!classDirty()) { go(); return; }
+      _classLeaveGo = go; document.getElementById('confirmLeaveClassModal').classList.remove('hidden');
+    }
+    async function classLeaveChoose(c) {
+      document.getElementById('confirmLeaveClassModal').classList.add('hidden');
+      const go = _classLeaveGo; _classLeaveGo = null; if (!go || c === 'stay') return;
+      if (c === 'save') { await classAttSave(); if (classDirty()) return; }   // a refused save keeps the person here
+      else { const C = AppState.cls; C.attDraft[classRollKey()] = {}; }
+      go();
+    }
+    function classTab(t) { AppState.cls.edit = false; const C = AppState.cls; if (C.tab === t) return; C.tab = t; C.data = null; C.fu = false; C.q = ''; classLoad(); }
+    function classMonthPick(m) { const C = AppState.cls; if (!m || !contribMonths().includes(m) || m === C.month) return; C.month = m; C.dateSet = false; C.date = m === isoLocal(new Date()).slice(0, 7) ? isoLocal(new Date()) : m + '-01'; C.data = null; classLoad(); }
+    // the class activity: any date of the month, never in the future
+    function classDatePick(v) { const C = AppState.cls, t = isoLocal(new Date()); if (!/^\d{4}-\d{2}-\d{2}$/.test(v) || v > t || v < shiftDate(t, -119) || v === C.date) return; C.date = v; C.month = v.slice(0, 7); C.dateSet = true; classLoad(true); }
+    function classWeekPick(v) { const C = AppState.cls; if (!/^\d{4}-\d{2}-\d{2}$/.test(v) || v === C.week) return; C.week = v; classLoad(true); }
     function classSearch(v) { AppState.cls.q = v; renderClassList(); }
-    function classAttVal(r) { const D = AppState.cls.attDraft[AppState.cls.date] || {}; return D[r.id] !== undefined ? D[r.id] : (r.today !== null && r.today !== undefined ? r.today : 1); }
+    function classAttVal(r) { const D = AppState.cls.attDraft[classRollKey()] || {}; return D[r.id] !== undefined ? D[r.id] : (r.today !== null && r.today !== undefined ? r.today : 1); }
     function classAway(r) { return !!(r.att && r.att.long); }   // v1.26.9: more than 5 absences in a row (greyed out, at the bottom)
+    const UNSAVED_SVG = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
     function classRows() { const C = AppState.cls, q = normalizeSearch(C.q); return C.data.rows.filter(r => !q || normalizeSearch(r.name).includes(q)).slice().sort((x, y) => (C.tab === 'att' ? (classAway(x) - classAway(y)) : 0) || x.name.localeCompare(y.name, 'ar')); }
     function classDots(l5) {
       return '<span dir="rtl" class="inline-flex items-center gap-1" aria-label="آخر 5 حصص">' + (l5 || [null, null, null, null, null]).map(v => v === 1 ? '<span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span>' : v === 0 ? '<span class="w-2.5 h-2.5 rounded-full bg-red-500 inline-block"></span>' : '<span class="w-2.5 h-2.5 rounded-full border border-slate-300 inline-block"></span>').join('') + '</span>';
@@ -2427,10 +2467,11 @@
       const v = classAttVal(r), a = r.att, away = classAway(r), fu = a.fu;
       const sk = (!away && a.streak >= 2) ? `<span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded-md ${a.streak >= 3 ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-800'}">غاب ${a.streak} متتالية</span>` : '';
       const awayLine = away ? `<div class="flex items-center gap-1.5 mt-1 flex-wrap"><span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded-md bg-slate-200 text-slate-600">منقطع منذ ${sessionsHtml(a.streak)}</span>${a.note && a.note.reason ? `<span class="text-[10px] text-slate-500 truncate max-w-[10rem]">${escapeHtml(a.note.reason)}</span>` : ''}${ro || !(fu && fu.pending) ? '' : `<button type="button" data-action="class-fu-open" data-id="${escapeHtml(r.id)}" class="text-[10px] font-extrabold px-2 py-0.5 rounded-md bg-amber-100 text-amber-900 border border-amber-300 cursor-pointer">اكتب السبب</button>`}</div>` : '';
-      return `<div ${ro ? '' : `data-action="class-att-toggle" data-id="${escapeHtml(r.id)}"`} class="p-3 rounded-2xl border ${away ? 'bg-slate-100 border-slate-200 opacity-70' : v ? 'border-olive-600 glass-card' : 'bg-red-50 border-red-300'} flex items-center justify-between gap-2 select-none ${ro ? '' : 'cursor-pointer'}">
+      const ed = !ro && AppState.cls.edit && AppState.cls.tab === 'att';
+      return `<div ${ro ? '' : `data-action="${ed ? 'class-edit-member' : 'class-att-toggle'}" data-id="${escapeHtml(r.id)}"`} class="p-3 rounded-2xl border ${away ? 'bg-slate-100 border-slate-200 opacity-70' : v ? 'pres-line glass-card' : 'bg-red-50 border-red-300'} flex items-center justify-between gap-2 select-none ${ro ? '' : 'cursor-pointer'}">
         <div class="min-w-0"><div class="text-sm font-extrabold ${away ? 'text-slate-500' : 'text-slate-900'} truncate">${escapeHtml(r.name)}</div>
           <div class="flex items-center gap-2 mt-0.5">${classDots(a.last5)}${sk}<span class="text-[10px] text-slate-500 num-font">${a.rate === null ? '' : a.rate + '%'}</span></div>${awayLine}</div>
-        <span class="text-xs font-bold px-3 py-1.5 rounded-xl shrink-0 ${v ? 'bg-olive-700 text-white' : (away ? 'bg-slate-400 text-white' : 'bg-red-600 text-white')}">${v ? '✓ حاضر' : '✕ غائب'}</span></div>`;
+        ${ed ? `<span class="shrink-0 inline-flex items-center justify-center rounded-full" style="width:34px;height:34px;background:var(--th-tint);color:var(--th-text)" aria-label="تعديل">${PEN_SVG}</span>` : `<span class="text-xs font-bold px-3 py-1.5 rounded-xl shrink-0 ${v ? 'pres-solid' : (away ? 'bg-slate-400 text-white' : 'bg-red-600 text-white')}">${v ? '✓ حاضر' : '✕ غائب'}</span>`}</div>`;
     }
     // ===== v1.47.0: «للمتابعة» — the A2 follows his members who miss the class, like a teacher his course =====
     function classFuRows() { const d = AppState.cls.data; return d ? d.rows.filter(r => r.att && r.att.fu) : []; }
@@ -2486,105 +2527,154 @@
       } catch (e) { hideLoading(); showToast(e.message, 'error'); }
       classFuBusy = false; renderClass();
     }
-    function classPayRow(r, ro) {
-      const D = AppState.cls.draft[AppState.cls.month] || {}, o = r.paid === null ? '' : String(r.paid), dirty = draftHas(D, r.id), v = dirty ? D[r.id] : o;
-      return `<div class="p-3 rounded-xl border border-slate-200 bg-white flex items-center justify-between gap-3" data-class-row="${escapeHtml(r.id)}">
+    // v1.50.0: «paid / not paid» for the running month: two buttons per member, no amount anywhere
+    function classFlagVal(r) { const D = (AppState.cls.flagDraft[AppState.cls.month] || {}); return D[r.id] !== undefined ? D[r.id] : (r.paid === null || r.paid === undefined ? null : r.paid); }
+    function classFlagRow(r, ro) {
+      const v = classFlagVal(r), closed = !!(AppState.cls.data && AppState.cls.data.closed), lock = ro || closed;
+      const btn = (val, txt, on, cls) => `<button type="button" ${lock ? 'disabled' : `data-action="class-flag" data-id="${escapeHtml(r.id)}" data-v="${val}"`} class="px-3 py-1.5 rounded-xl text-xs font-extrabold ${lock ? '' : 'cursor-pointer'} ${on ? cls : 'bg-white border border-slate-300 text-slate-500'}">${txt}</button>`;
+      return `<div class="p-3 rounded-2xl border ${v === 1 ? 'border-olive-600 glass-card' : (closed && v !== 1 ? 'bg-red-50 border-red-200' : 'border-slate-200 bg-white')} flex items-center justify-between gap-2" data-class-row="${escapeHtml(r.id)}">
         <div class="text-sm font-extrabold text-slate-900 min-w-0 truncate">${escapeHtml(r.name)}</div>
-        <label class="shrink-0 w-28"><span class="sr-only">المساهمة المدفوعة</span><input data-id="${escapeHtml(r.id)}" data-orig="${escapeHtml(o)}" value="${escapeHtml(v)}" oninput="classDraft(this)" ${ro ? 'disabled' : ''} inputmode="decimal" placeholder="د.ت" class="w-full px-2 py-2 rounded-lg border ${dirty ? 'border-[#5f68d8] bg-[#f2f3fe]' : 'border-slate-300 bg-white'} text-sm num-font text-center"></label></div>`;
+        <div class="flex gap-1.5 shrink-0">${btn(1, '✓ دفع', v === 1, 'bg-olive-700 text-white')}${btn(0, closed && v === null ? '✕ لم يدفع' : '✕ لم يدفع بعد', v === 0 || (closed && v === null), 'bg-red-600 text-white')}</div></div>`;
+    }
+    function classHandCard(h, month, ro) {
+      if (!h) return '';
+      if (h.done) return `<div class="p-3 rounded-2xl border border-emerald-200 bg-emerald-50 text-xs font-extrabold text-emerald-800">✓ سلّمتَ مساهمة شهر ${monthLabel(month)} إلى مسؤولك ${h.at ? '· ' + dmyHtml(h.at) : ''}</div>`;
+      return `<div class="p-3 rounded-2xl border border-amber-200 bg-amber-50 space-y-2"><div class="text-xs font-extrabold text-amber-900">مساهمة شهر ${monthLabel(month)}: لم تُسلَّم بعد إلى مسؤولك</div>${ro ? '' : `<button type="button" data-action="class-hand" data-month="${month}" class="w-full py-2.5 rounded-xl bg-amber-600 text-white text-xs font-extrabold cursor-pointer">سلّمتُها إلى مسؤولي</button>`}</div>`;
     }
     function renderClassList() {
       const box = document.getElementById('classList'); if (!box) return;
       const C = AppState.cls, ro = !!AppState.preview, rows = classRows();
       let top = '';
-      if (C.tab === 'att' && rows.length) {
+      if (C.tab === 'pub' && rows.length) top = classFuLine();
+      if (C.tab !== 'pay' && rows.length) {
         const unsaved = C.data.rows.filter(r => r.today === null || r.today === undefined).length;
-        top = classFuLine() + (unsaved ? `<div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600 font-bold text-center">${unsaved === C.data.rows.length ? (C.date === isoLocal(new Date()) ? 'حضور اليوم لم يُحفظ بعد.' : 'حضور هذا اليوم لم يُحفظ بعد.') : 'لم يُحفظ حضور ' + membersLabel(unsaved, true) + ' بعد.'}</div>` : '')
-          + `<div class="flex items-center justify-between gap-2 text-[10px] text-slate-500 px-1"><span>آخر 5 حصص (الأقدم ← الأحدث)</span><span class="inline-flex items-center gap-2"><span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-emerald-500 inline-block"></span>حاضر</span><span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-red-500 inline-block"></span>غائب</span><span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full border border-slate-300 inline-block"></span>لا تسجيل</span></span></div>`;
+        const us = document.getElementById('classUnsaved');
+        if (us) { us.innerHTML = !unsaved ? '' : UNSAVED_SVG + (unsaved === C.data.rows.length ? 'لم يُحفظ بعد' : 'لم يُحفظ حضور ' + membersLabel(unsaved, true) + ' بعد'); us.classList.toggle('hidden', !unsaved); us.style.display = unsaved ? 'inline-flex' : ''; us.style.alignItems = 'center'; us.style.gap = '4px'; }
       }
-      box.innerHTML = top + (rows.length ? rows.map(r => C.tab === 'att' ? classAttRow(r, ro) : classPayRow(r, ro)).join('') : '<p class="text-center text-xs text-slate-500 py-6">لا يوجد أفراد من المستوى 7 في صفك</p>');
-      if (C.tab === 'att') classAttSummary();
+      box.innerHTML = top + (rows.length ? rows.map(r => C.tab === 'pay' ? classFlagRow(r, ro) : classAttRow(r, ro)).join('') : '<p class="text-center text-xs text-slate-500 py-6">لا يوجد أفراد من المستوى 7 في صفك</p>');
+      if (C.tab !== 'pay') classAttSummary();
     }
     function classAttSummary() {
       const el = document.getElementById('classAttCount'); if (!el || !AppState.cls.data) return;
       const rows = AppState.cls.data.rows, p = rows.filter(r => classAttVal(r)).length;
-      el.innerHTML = `حاضر <b class="num-font text-olive-800">${p}</b> · غائب <b class="num-font text-red-700">${rows.length - p}</b>`;
+      el.innerHTML = `حاضر <b class="num-font " style="color:#1f7a4d">${p}</b> · غائب <b class="num-font text-red-700">${rows.length - p}</b> ${tipBtn()}`;
+    }
+    // First time only: an A2 who has not set the class-activity day is walked through it (never again once offered).
+    function classDayGuideOffer() {
+      try {
+        const C = AppState.cls; if (AppState.preview || !C || !C.data || C.tab !== 'att' || (C.data.day && C.data.day.date)) return;
+        if (localStorage.getItem('waslClassDayAsked') || !window.WaslGuide) return;
+        setTimeout(() => {
+          const v = document.getElementById('classMonthChips');
+          if (!v || !v.offsetParent || document.getElementById('offLayer') || localStorage.getItem('waslClassDayAsked')) return;
+          localStorage.setItem('waslClassDayAsked', '1'); WaslGuide.start('classday');
+        }, 800);
+      } catch (e) { /* none */ }
     }
     function renderClass() {
       const box = document.getElementById('classBody'); if (!box) return;
       const C = AppState.cls, d = C.data, ro = !!AppState.preview;
-      if (C.fu && d && C.tab === 'att') { renderClassFu(box); return; }
-      const tabBtn = (k, t) => `<button type="button" data-action="class-tab" data-tab="${k}" class="py-2.5 rounded-lg text-sm font-extrabold cursor-pointer ${C.tab === k ? 'bg-white shadow text-slate-900' : 'text-slate-500'}">${t}</button>`;
-      let html = `<div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-3 shadow-sm">
-        <div class="flex items-center justify-between gap-2"><h3 class="text-sm font-extrabold text-slate-900">متابعة مجلس الصف</h3>${d ? `<span class="num-font text-[11px] font-bold text-slate-500">${d.summary.members} فرد</span>` : ''}</div>
-        ${d && d.classes.length ? `<p class="text-[11px] text-slate-500 -mt-1">${escapeHtml(d.classes.join('، '))}</p>` : ''}
-        <div class="grid grid-cols-2 gap-1 p-1 bg-slate-100 rounded-xl">${tabBtn('att', 'الحضور الأسبوعي')}${tabBtn('pay', 'المساهمة الشهرية')}</div>`;
+      if (C.fu && d && C.tab === 'pub') { renderClassFu(box); return; }
+      const tabBtn = (k, t) => `<button type="button" data-action="class-tab" data-tab="${k}" class="py-2.5 rounded-lg text-[13px] font-extrabold cursor-pointer ${C.tab === k ? 'bg-white shadow text-slate-900' : 'text-slate-500'}">${t}</button>`;
+      let html = `<div class="flex flex-col gap-3">
+        <div class="flex items-center justify-between gap-2 px-0.5"><span class="text-sm font-extrabold text-slate-900">${d && d.classes && d.classes.length ? escapeHtml(d.classes.join('، ')) : 'متابعة مجلس الصف'}</span>${d ? `<span class="num-font text-[11px] font-bold text-slate-500">${d.rows.length} فرد</span>` : ''}</div>
+        <div class="grid grid-cols-3 gap-1 p-1 bg-slate-100 rounded-xl">${tabBtn('att', 'نشاط الصف')}${tabBtn('pub', 'الدرس العام')}${tabBtn('pay', 'المساهمة')}</div>`;
       if (!d) { box.innerHTML = html + (C.busy ? '<p class="text-center text-xs text-slate-500 py-4">جارٍ التحميل…</p>' : `<div class="text-center space-y-2 py-3"><p class="text-xs text-red-700 font-bold">تعذر التحميل</p>${C.err ? `<p class="text-[11px] text-slate-600">${escapeHtml(C.err)}</p>` : ''}<button type="button" data-action="class-retry" class="px-4 py-2 rounded-xl bg-[#5f68d8] text-white text-xs font-extrabold cursor-pointer">إعادة المحاولة</button></div>`) + '</div>'; return; }
       const chip = (on, attrs, txt, sub) => `<button type="button" ${attrs} class="shrink-0 px-3 py-1.5 rounded-xl border text-xs font-extrabold cursor-pointer ${on ? 'bg-[#5f68d8] border-[#5f68d8] text-white' : 'bg-white border-[#cdd1fb] text-[#3e4594]'}">${txt}${sub ? `<span class="block text-[9px] font-bold ${on ? 'text-indigo-200' : 'text-slate-400'} num-font">${sub}</span>` : ''}</button>`;
+      const t = isoLocal(new Date()), months = contribMonths().slice(0, 4);
+      const monthChips = `<div class="grid grid-cols-4 gap-1 p-1 bg-slate-100 rounded-xl" id="classMonthChips">${months.map(m => { const on = m === C.month, yr = m.slice(0, 4) === t.slice(0, 4) ? '' : m.slice(0, 4); return `<button type="button" data-action="class-month-set" data-month="${m}" class="py-2 rounded-lg text-xs font-extrabold cursor-pointer ${on ? 'bg-white shadow text-slate-900' : 'text-slate-500'}">${AR_MONTHS[Number(m.slice(5)) - 1]}${yr ? `<span class="block text-[9px] font-bold num-font opacity-70">${yr}</span>` : ''}</button>`; }).join('')}</div>`;
+      const allBtns = ro ? '' : '<span class="flex gap-1.5"><button type="button" data-action="class-att-all" data-v="1" class="px-2.5 py-1 rounded-lg pres-soft text-[11px] font-bold cursor-pointer">الكل حاضر</button><button type="button" data-action="class-att-all" data-v="0" class="px-2.5 py-1 rounded-lg bg-red-50 text-red-700 border border-red-200 text-[11px] font-bold cursor-pointer">الكل غائب</button></span>';
+      const editBtn = ro ? '' : `<button type="button" id="classEditBtn" data-action="class-edit-toggle" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-[11px] font-extrabold cursor-pointer" style="${C.edit ? 'background:var(--th-p);color:#fff' : 'background:var(--th-tint);color:var(--th-text)'}">${C.edit ? CHECK_SVG + ' تم' : PEN_SVG + ' تعديل'}</button>`;
       if (C.tab === 'att') {
-        const t = isoLocal(new Date()), weeks = [0, 1, 2, 3, 4, 5].map(k => shiftDate(t, -7 * k));
-        const inList = weeks.includes(C.date);
+        const dy = d.day || { rule: 0, own: '', date: '' }, last = new Date(Number(C.month.slice(0, 4)), Number(C.month.slice(5, 7)), 0).getDate();
+        const dayInfo = dy.date ? `يوم نشاط ${monthLabel(C.month)}: <b class="num-font">${dmyHtml(dy.date)}</b>${dy.rule && !dy.own ? ' · يتكرر كل شهر' : ''}` : 'لم يُحدَّد يوم نشاط هذا الشهر بعد';
+        const mx = C.month === t.slice(0, 7) ? t : C.month + '-' + String(last).padStart(2, '0');
+        const dayForm = ro ? '' : `<div id="classDayForm" class="hidden rounded-2xl bg-white border border-slate-200 p-3 space-y-2">
+              <label class="flex items-center justify-between gap-2 text-[11px] font-bold text-slate-500">اليوم<input type="date" id="classDayInput" value="${dy.date || ''}" min="${C.month}-01" max="${C.month}-${String(last).padStart(2, '0')}" class="px-2 py-1.5 rounded-lg border border-slate-300 bg-white text-xs num-font"></label>
+              <label class="flex items-center gap-2 text-[11px] font-bold text-slate-600"><input type="checkbox" id="classDayRepeat" ${dy.rule ? 'checked' : ''}> يتكرر في اليوم نفسه كل شهر</label>
+              <button type="button" data-action="class-day-save" class="w-full py-2 rounded-xl bg-[#5f68d8] text-white text-xs font-extrabold cursor-pointer">حفظ اليوم</button></div>`;
+        html += `${monthChips}
+          <div class="flex items-center gap-3 rounded-2xl bg-white border border-slate-200" style="padding:12px 14px">
+            <label class="relative shrink-0 flex items-center justify-center rounded-full cursor-pointer" style="width:42px;height:42px;background:var(--th-p);${C.date === dy.date ? '' : 'box-shadow:0 0 0 3px var(--th-tint)'}" aria-label="تاريخ آخر" title="تاريخ آخر"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></svg><input type="date" id="classDateInput" value="${C.date}" min="${C.month}-01" max="${mx}" onchange="classDatePick(this.value)" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer"></label>
+            <div class="min-w-0 flex-1"><div class="text-sm font-extrabold text-slate-900">حضور يوم ${dateLabel(C.date)}</div><div class="font-semibold text-slate-500" style="font-size:11.5px;margin-top:2px">${dayInfo}</div></div>
+            ${ro ? '' : `<button type="button" id="classDaySum" onclick="document.getElementById('classDayForm').classList.toggle('hidden')" class="shrink-0 rounded-xl text-white font-extrabold cursor-pointer" style="background:var(--hdr-deep,#4f2410);padding:9px 14px;font-size:12px;white-space:nowrap">${dy.date ? 'تغيير اليوم' : 'تحديد اليوم'}</button>`}</div>
+          ${dayForm}
+          <div data-tiphost style="position:sticky;top:130px;z-index:5;background:#f4f1ea;padding:8px 2px;border-bottom:1px solid #e2e8f0"><div class="flex items-center justify-between gap-2"><span class="flex items-center gap-2 min-w-0"><span id="classAttCount" class="text-xs"></span><span id="classUnsaved" class="text-[11px] font-bold text-amber-700 hidden"></span></span>${editBtn}</div>${tipBox('نشاط الصف مرة في الشهر. النقاط: آخر 5 أنشطة (الأقدم ← الأحدث)، ○ لا تسجيل. النسبة: آخر 6 أشهر.')}</div>`;
+      } else if (C.tab === 'pub') {
+        const weeks = [0, 1, 2, 3, 4, 5].map(k => shiftDate(mondayOf(t), -7 * k));
         html += `<div class="rounded-xl bg-[#f2f3fe] border border-[#cdd1fb] p-2.5 space-y-2">
-            <div class="text-sm font-extrabold text-[#3e4594] text-center">حضور يوم ${dateLabel(C.date)}</div>
-            <div class="flex gap-1.5 overflow-x-auto pb-1" id="classDateChips">${weeks.map((w, k) => chip(w === C.date, `data-action="class-date-set" data-date="${w}"`, k === 0 ? 'اليوم' : (k === 1 ? 'الأسبوع الماضي' : 'قبل ' + k + ' أسابيع'), w.slice(5).replace('-', '/'))).join('')}</div>
-            <label class="flex items-center justify-between gap-2 text-[11px] font-bold text-slate-500">تاريخ آخر<input type="date" id="classDateInput" value="${C.date}" min="${shiftDate(t, -119)}" max="${t}" onchange="classDatePick(this.value)" class="px-2 py-1.5 rounded-lg border ${inList ? 'border-slate-300' : 'border-[#5f68d8]'} bg-white text-xs num-font"></label></div>
-          <div class="flex items-center justify-between gap-2"><span id="classAttCount" class="text-xs"></span>${ro ? '' : '<span class="flex gap-1.5"><button type="button" data-action="class-att-all" data-v="1" class="px-2.5 py-1 rounded-lg bg-olive-100 text-olive-900 text-[11px] font-bold cursor-pointer">الكل حاضر</button><button type="button" data-action="class-att-all" data-v="0" class="px-2.5 py-1 rounded-lg bg-red-50 text-red-700 border border-red-200 text-[11px] font-bold cursor-pointer">الكل غائب</button></span>'}</div>`;
+            <div class="text-sm font-extrabold text-[#3e4594] text-center">الدرس العام — أسبوع ${dateLabel(C.week)}</div><div id="classUnsaved" class="text-[11px] font-bold text-amber-700 text-center -mt-1 hidden"></div>
+            <div class="flex gap-1.5 overflow-x-auto pb-1" id="classDateChips">${weeks.map((w, k) => chip(w === C.week, `data-action="class-week-set" data-date="${w}"`, k === 0 ? 'هذا الأسبوع' : (k === 1 ? 'الأسبوع الماضي' : 'قبل ' + k + ' أسابيع'), w.slice(5).replace('-', '/'))).join('')}</div>
+          <div data-tiphost><div class="flex items-center justify-between gap-2"><span id="classAttCount" class="text-xs"></span>${allBtns}</div>${tipBox('أعضاء المستوى 7 في صفك: سجّل من غاب عن الدرس العام هذا الأسبوع (الأسبوع من الاثنين إلى الأحد). غياب أسبوعين متتاليين = للمتابعة. النقاط: آخر 5 أسابيع. النسبة: آخر 6 أشهر.')}</div>`;
       } else {
-        const sm = d.summary, list = contribMonths();
+        const sm = d.summary, cur = d.current, closed = !!d.closed;
         html += `<div class="rounded-xl bg-[#f2f3fe] border border-[#cdd1fb] p-2.5 space-y-2">
-            <div class="text-center"><div class="text-sm font-extrabold text-[#3e4594]">المساهمة المدفوعة — لشهر ${monthLabel(C.month)}</div><div class="text-[10px] text-slate-500">سُجّلت ${sm.recorded} من ${sm.members} · المجموع ${majlisNum(sm.paidTotal)} د.ت</div></div>
-            <div class="flex gap-1.5 overflow-x-auto pb-1" id="classMonthChips">${list.slice(0, 8).map(m => chip(m === C.month, `data-action="class-month-set" data-month="${m}"`, AR_MONTHS[Number(m.slice(5)) - 1], m.slice(0, 4))).join('')}</div>
-            ${list.indexOf(C.month) >= 8 ? '' : `<label class="flex items-center justify-between gap-2 text-[11px] font-bold text-slate-500">شهر أقدم<select onchange="classMonthPick(this.value)" class="px-2 py-1.5 rounded-lg border border-slate-300 bg-white text-xs"><option value="">اختر…</option>${list.slice(8).map(m => `<option value="${m}">${monthLabel(m)}</option>`).join('')}</select></label>`}</div>`;
+            <div class="text-center"><div class="text-sm font-extrabold text-[#3e4594]">المساهمة — شهر ${monthLabel(C.month)}</div><div class="text-[10px] text-slate-500">دفع ${sm.paid} من ${sm.members} ${tipBtn()}</div>${tipBox('اجمع المساهمة خلال الشهر، وسجّل من دفع ومن لم يدفع بعد. عند انتهاء الشهر يُحسب كل من لم يدفع «لم يدفع» ولا يمكن تعديله. لا يُسجَّل أي مبلغ هنا: يُرسَل المبلغ ورقياً إلى مسؤولك ثم تؤكّد التسليم.')}</div>
+            ${monthChips}</div>
+          ${C.month === cur ? classHandCard(d.hand, C.month, ro) : ''}${d.handPrev && C.month === cur && !d.handPrev.done ? classHandCard(d.handPrev, d.handPrev.month, ro) : ''}${C.month !== cur && C.month === (d.handPrev || {}).month ? classHandCard(d.handPrev, d.handPrev.month, ro) : ''}`;
       }
-      html += (d.rows.length > 12 ? `<input type="search" value="${escapeHtml(C.q)}" placeholder="بحث بالاسم" oninput="classSearch(this.value)" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">` : '') + `</div>
-        <div id="classList" class="space-y-2 ${C.busy ? 'opacity-40 pointer-events-none' : ''}"></div>${C.tab === 'att' && (d.classKeys || []).length ? notesCard('clsN', 'صف', d.classKeys.slice().sort().join(' + '), () => AppState.cls.date) : ''}${ro ? '' : `<div class="sticky bottom-2 pt-1"><button type="button" id="${C.tab === 'att' ? 'classAttSave' : 'classSaveAll'}" data-action="${C.tab === 'att' ? 'class-att-save' : 'class-save-all'}" class="w-full py-3 rounded-xl bg-[#5f68d8] text-white text-sm font-extrabold shadow-lg cursor-pointer disabled:opacity-50" ${C.busy ? 'disabled' : ''}></button></div>`}`;
+      html += (d.rows.length > 12 ? `<input type="search" value="${escapeHtml(C.q)}" placeholder="بحث بالاسم" oninput="classSearch(this.value)" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">` : '') + `
+        <div id="classList" class="space-y-2 ${C.busy ? 'opacity-40 pointer-events-none' : ''}"></div>${C.tab === 'att' && (d.classKeys || []).length ? notesCard('clsN', 'صف', d.classKeys.slice().sort().join(' + '), () => AppState.cls.date) : ''}${ro || (C.tab === 'pay' && d.closed) ? '' : `<div class="sticky bottom-2 pt-1"><button type="button" id="${C.tab === 'pay' ? 'classSaveAll' : 'classAttSave'}" data-action="${C.tab === 'pay' ? 'class-save-all' : 'class-att-save'}" class="w-full py-3 rounded-xl bg-[#5f68d8] text-white text-sm font-extrabold shadow-lg cursor-pointer disabled:opacity-50" ${C.busy ? 'disabled' : ''}></button></div>`}`;
       const keepTxt = (document.getElementById('clsNT') || {}).value || '';
+      html += '</div>';
       box.innerHTML = html;
       renderClassList();
+      classDayGuideOffer();
       if (document.getElementById('clsNH')) { const t = document.getElementById('clsNT'); if (keepTxt) { t.value = keepTxt; notesGrow(t); } notesLoad('clsN'); }
-      if (C.tab === 'att') { const b = document.getElementById('classAttSave'); if (b) b.textContent = 'حفظ الحضور'; }
-      else draftBtn('classSaveAll', Object.keys(C.draft[C.month] || {}).length, 'حفظ المساهمات');
+      if (C.tab !== 'pay') { const b = document.getElementById('classAttSave'); if (b) b.textContent = 'حفظ الحضور'; }
+      else draftBtn('classSaveAll', Object.keys(C.flagDraft[C.month] || {}).length, 'حفظ');
     }
     function classAttToggle(id) {
       const C = AppState.cls, r = C.data.rows.find(x => x.id === id); if (!r) return;
-      (C.attDraft[C.date] = C.attDraft[C.date] || {})[id] = classAttVal(r) ? 0 : 1;
+      (C.attDraft[classRollKey()] = C.attDraft[classRollKey()] || {})[id] = classAttVal(r) ? 0 : 1;
       renderClassList();
     }
-    function classAttAll(v) { const C = AppState.cls, D = (C.attDraft[C.date] = C.attDraft[C.date] || {}); C.data.rows.forEach(r => { D[r.id] = v; }); renderClassList(); }
+    function classAttAll(v) { const C = AppState.cls, D = (C.attDraft[classRollKey()] = C.attDraft[classRollKey()] || {}); C.data.rows.forEach(r => { D[r.id] = v; }); renderClassList(); }
     async function classAttSave() {
       const C = AppState.cls, rows = C.data ? C.data.rows : []; if (!rows.length) return;
-      const date = C.date, items = rows.map(r => ({ studentId: r.id, present: !!classAttVal(r) }));
+      const pub = C.tab === 'pub', date = pub ? C.week : C.date, key = classRollKey(), items = rows.map(r => ({ studentId: r.id, present: !!classAttVal(r) }));
       showLoading('الرجاء الانتظار');
       try {
-        const r = await callBackend({ action: 'actClassAttSave', date: date, items: items });
+        const r = await callBackend({ action: pub ? 'actPubL7Save' : 'actClassAttSave', date: date, items: items });
         hideLoading();
-        if (r && r.success) { if (notesText('clsN')) await notesAdd('clsN', true); C.attDraft[date] = {}; showToast(r.message || 'تم التسجيل', 'success'); await classLoad(true); classLoadStats(); }
+        if (r && r.success) { if (!pub && notesText('clsN')) await notesAdd('clsN', true); C.attDraft[key] = {}; showToast(r.message || 'تم التسجيل', 'success'); await classLoad(true); }
         else showToast((r && r.error) || 'تعذر الحفظ', 'error');   // choices stay on screen
       } catch (e) { hideLoading(); showToast(e.message, 'error'); }
     }
-    function classDraft(i) {
-      const C = AppState.cls, D = C.draft[C.month] || (C.draft[C.month] = {}), id = i.dataset.id;
-      if (i.value.trim() === i.dataset.orig) delete D[id]; else D[id] = i.value;
-      const on = draftHas(D, id);
-      i.classList.toggle('border-[#5f68d8]', on); i.classList.toggle('bg-[#f2f3fe]', on); i.classList.toggle('border-slate-300', !on); i.classList.toggle('bg-white', !on);
-      draftBtn('classSaveAll', Object.keys(D).length, 'حفظ المساهمات');
+    function classFlagSet(id, v) {
+      const C = AppState.cls, r = C.data && C.data.rows.find(x => x.id === id); if (!r || C.data.closed) return;
+      const D = C.flagDraft[C.month] || (C.flagDraft[C.month] = {});
+      if ((r.paid === null || r.paid === undefined ? null : r.paid) === v) delete D[id]; else D[id] = v;
+      renderClassList(); draftBtn('classSaveAll', Object.keys(D).length, 'حفظ');
     }
     async function classSaveAll() {
-      const C = AppState.cls, month = C.month, D = C.draft[month] || {}, ids = Object.keys(D);
+      const C = AppState.cls, month = C.month, D = C.flagDraft[month] || {}, ids = Object.keys(D);
       if (!ids.length) { showToast('لا تغيير للحفظ', 'info'); return; }
-      const items = [];
-      for (const id of ids) {
-        const v = String(D[id]).trim().replace(',', '.');
-        if (v === '') continue;   // an empty box is "not recorded": nothing to send
-        if (!(Number(v) >= 0)) { const r = C.data && C.data.rows.find(x => x.id === id); showToast('المبلغ غير صالح' + (r ? ' لـ ' + r.name : ''), 'error'); return; }
-        items.push({ studentId: id, amount: v });
-      }
-      if (!items.length) { C.draft[month] = {}; draftBtn('classSaveAll', 0, ''); showToast('لا تغيير للحفظ', 'info'); return; }
       showLoading('الرجاء الانتظار');
       try {
-        const r = await callBackend({ action: 'actSetPaidMany', month: month, items: items });
+        const r = await callBackend({ action: 'actCFlagSave', month: month, items: ids.map(id => ({ studentId: id, paid: D[id] === 1 })) });
         hideLoading();
-        if (r && r.success) { C.draft[month] = {}; showToast(r.message || 'تم التسجيل', 'success'); await classLoad(true); }
-        else showToast((r && r.error) || 'تعذر الحفظ', 'error');   // drafts stay untouched
+        if (r && r.success) { C.flagDraft[month] = {}; showToast(r.message || 'تم الحفظ', 'success'); await classLoad(true); }
+        else showToast((r && r.error) || 'تعذر الحفظ', 'error');   // choices stay on screen
+      } catch (e) { hideLoading(); showToast(e.message, 'error'); }
+    }
+    async function classHandSave(month) {
+      showLoading('الرجاء الانتظار');
+      try {
+        const r = await callBackend({ action: 'actCHandSave', month: month });
+        hideLoading();
+        if (r && r.success) { showToast(r.message || 'تم', 'success'); await classLoad(true); } else showToast((r && r.error) || 'تعذر الحفظ', 'error');
+      } catch (e) { hideLoading(); showToast(e.message, 'error'); }
+    }
+    async function classDaySave() {
+      const C = AppState.cls, v = (document.getElementById('classDayInput') || {}).value, rep = !!(document.getElementById('classDayRepeat') || {}).checked;
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(v || '') || v.slice(0, 7) !== C.month) { showToast('اختر يوماً من هذا الشهر', 'error'); return; }
+      showLoading('الرجاء الانتظار');
+      try {
+        const r = await callBackend({ action: 'actClassDaySet', month: C.month, date: v, repeat: rep });
+        hideLoading();
+        if (r && r.success) { showToast(r.message || 'تم', 'success'); C.dateSet = false; C.date = v <= isoLocal(new Date()) ? v : isoLocal(new Date()); await classLoad(true); }
+        else showToast((r && r.error) || 'تعذر الحفظ', 'error');
       } catch (e) { hideLoading(); showToast(e.message, 'error'); }
     }
 
@@ -2804,9 +2894,9 @@
     }
     function pubPresentIds() { const d = AppState.pub.data; const o = {}; (d ? d.present : []).forEach(x => { o[x.id] = x; }); return o; }
     function pubBtn(id, here) {   // v1.39.3: grey until tapped (nothing is marked by default), then green with a tick
-      if (AppState.preview || AppState.pub.readOnly) return here ? '<span class="text-[11px] font-extrabold text-emerald-700">✓ حاضر</span>' : '';
+      if (AppState.preview || AppState.pub.readOnly) return here ? '<span class="text-[11px] font-extrabold pres-text">✓ حاضر</span>' : '';
       return here
-        ? `<button type="button" data-action="pub-mark" data-id="${escapeHtml(id)}" data-p="0" aria-pressed="true" class="shrink-0 px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-[11px] font-extrabold cursor-pointer">✓ حاضر</button>`
+        ? `<button type="button" data-action="pub-mark" data-id="${escapeHtml(id)}" data-p="0" aria-pressed="true" class="shrink-0 px-3 py-1.5 rounded-lg pres-solid text-[11px] font-extrabold cursor-pointer">✓ حاضر</button>`
         : `<button type="button" data-action="pub-mark" data-id="${escapeHtml(id)}" data-p="1" aria-pressed="false" class="shrink-0 px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-slate-500 text-[11px] font-extrabold cursor-pointer">حاضر؟</button>`;
     }
     const pubNoCourseTag = '<span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800">بلا درس</span>';
@@ -3278,7 +3368,9 @@
       const st = AppState.actState, a = AppState.act;
       const nameOfClass = k => { const c = a.classes.find(x => x.key === k); return c ? actClassLabel(c) : ''; };
       const keys = st.filter === 'teacher' ? m.k1 : (m.k2 ? [m.k2] : []);
-      const pct = m.att && m.att.t ? Math.round(100 * m.att.p / m.att.t) : null;
+      // v1.48.0: the % of his lesson with his main teacher (each lesson has its own %; the details list them)
+      const mainAtt = m.att && m.att.main !== undefined ? m.att.main : (m.att && m.att.t ? m.att : null);
+      const pct = mainAtt && mainAtt.t ? Math.round(100 * mainAtt.p / mainAtt.t) : null;
       const dot = pct === null ? '' : pct >= 75 ? ' g' : pct >= 50 ? ' a' : ' r';
       const tel = String(m.phone || '').replace(/[^0-9+]/g, '');
       const id = String(m.id || m.name), open = !!(st.card && st.card[id]);
@@ -3289,6 +3381,9 @@
       let more = '';
       if (open) {
         const rows = [`<b>الصف:</b> ${keys.length ? escapeHtml(keys.map(nameOfClass).filter(Boolean).join('، ')) : 'بدون صف'}${m.pinned ? ' · دروس الصف' : ''}`, `<b>المدرس:</b> ${escapeHtml(m.teachers.join('، ') || '—')}`];
+        const pc = x => `<span class="num-font" dir="ltr">${Math.round(100 * x.p / x.t)}%</span>`;
+        if (m.att && (m.att.courses || []).length) rows.push(`<span data-tiphost><b>الحضور:</b> ${tipBtn()}` + m.att.courses.map(x => `<br>· ${escapeHtml(x.book || x.code)}${x.teacher ? ' (' + escapeHtml(x.teacher) + ')' : ''}: ${pc(x)}`).join('') + tipBox('في كل درس، خلال آخر 6 أشهر.') + '</span>');
+        if (m.att && m.att.gen && m.att.gen.t) rows.push(`<span data-tiphost><b>الحضور العام:</b> ${pc(m.att.gen)} ${tipBtn()}${tipBox('كل دروسه وحضور الصف، خلال آخر 6 أشهر.')}</span>`);
         if (m.att && m.att.last) rows.push(`<b>آخر حضور:</b> <span class="num-font">${escapeHtml(actShortDate(m.att.last))}</span>`);
         if (actLvl(m)) rows.push(`<b>المستوى:</b> <span class="num-font">${escapeHtml(actLvl(m))}</span>`);
         if (actLoc(m)) rows.push(`<b>المقر:</b> ${escapeHtml(actLoc(m))}`);
@@ -3719,7 +3814,7 @@
       AppState.actState = { filter: 'teacher', classKey: '', q: '', level: '', group: 'level', groupSet: false, open: {}, loc: '', city: '', card: {} };
       AppState.contrib = { open: false, month: '', data: null, q: '', busy: false, cls: '', draft: {} };
       AppState.mc = { code: null, tab: 'att' };
-      AppState.actView = 'members'; AppState.actViewInit = false; AppState.actFiltersLoaded = false; AppState.actTeamOpen = false; AppState.cls = { data: null, busy: false, tab: 'att', month: '', date: '', q: '', draft: {}, attDraft: {} }; AppState.majlis = { data: null, busy: false, form: null, doneFor: '', fBranch: '', fStatus: '' }; AppState.pub = { data: null, busy: false, q: '', hits: [], searching: false, more: false, newOpen: false, working: '', pending: {}, inflight: null, tab: 'att', abs: null, absBusy: false };
+      AppState.actView = 'members'; AppState.actViewInit = false; AppState.actFiltersLoaded = false; AppState.actTeamOpen = false; AppState.cls = { data: null, busy: false, tab: 'att', month: '', date: '', week: '', dateSet: false, q: '', draft: {}, attDraft: {}, flagDraft: {} }; AppState.majlis = { data: null, busy: false, form: null, doneFor: '', fBranch: '', fStatus: '' }; AppState.pub = { data: null, busy: false, q: '', hits: [], searching: false, more: false, newOpen: false, working: '', pending: {}, inflight: null, tab: 'att', abs: null, absBusy: false };
       const sw0 = document.getElementById('deptTabs'); if (sw0) sw0.classList.add('hidden');
       const cb0 = document.getElementById('ceoBody'); if (cb0) cb0.innerHTML = '';
       const sq = document.getElementById('actSearch'); if (sq) sq.value = '';
@@ -4275,6 +4370,7 @@
     function renderAttendanceStudentList() {
       const container = document.getElementById('attendanceStudentList');
       container.innerHTML = "";
+      { const cc = AppState.selectedCourseForAtt ? AppState.selectedCourseForAtt.code : ''; if (AppState._attMgmtCode !== cc) { AppState._attMgmtCode = cc; AppState.attMgmt = false; AppState.attMgmtOpen = null; } }
       let presentCount = 0;
       let absentCount = 0;
 
@@ -4289,8 +4385,9 @@
         if (isPresent) presentCount++; else absentCount++;
 
         const card = document.createElement('div');
-        card.className = `p-3 rounded-2xl border transition-all cursor-pointer flex items-center justify-between select-none ${isPresent ? 'glass-card border-olive-600' : 'bg-red-50 border-red-300'}`;
+        card.className = `p-3 rounded-2xl border transition-all cursor-pointer flex items-center justify-between select-none ${isPresent ? 'glass-card pres-line' : 'bg-red-50 border-red-300'}`;
         card.onclick = () => {
+          if (AppState.attMgmt) { AppState.attMgmtOpen = AppState.attMgmtOpen === item.studentId ? null : item.studentId; renderAttendanceStudentList(); return; }
           item.value = item.value === 1 ? 0 : 1;
           setAttDirty(true);
           renderAttendanceStudentList();
@@ -4298,32 +4395,53 @@
 
         card.innerHTML = `
           <div class="flex items-center gap-3">
-            <div class="w-8 h-8 rounded-xl flex items-center justify-center font-bold text-xs ${isPresent ? 'bg-olive-100 text-olive-900' : 'bg-red-100 text-red-800'}">${idx + 1}</div>
+            <div class="w-8 h-8 rounded-xl flex items-center justify-center font-bold text-xs ${isPresent ? 'pres-soft' : 'bg-red-100 text-red-800'}">${idx + 1}</div>
             <div>
               <h4 class="text-xs font-bold text-slate-900">${escapeHtml(item.studentName)}</h4>
               ${item.phone ? `<span class="text-[11px] text-slate-500 num-font">${escapeHtml(item.phone)}</span>` : ''}
             </div>
           </div>
           <div class="flex flex-col items-end gap-1.5">
-            <span class="text-xs font-bold px-3 py-1 rounded-xl ${isPresent ? 'bg-olive-700 text-white' : 'bg-red-600 text-white'}">
+            ${AppState.attMgmt ? `<span class="inline-flex items-center justify-center rounded-full" style="width:34px;height:34px;background:var(--th-tint);color:var(--th-text)" aria-label="تعديل">${PEN_SVG}</span>` : `<span class="text-xs font-bold px-3 py-1 rounded-xl ${isPresent ? 'pres-solid' : 'bg-red-600 text-white'}">
               ${isPresent ? '✓ حاضر' : '✕ غائب'}
-            </span>
+            </span>`}
             ${item.studentId && AppState.selectedCourseForAtt && pendingDeletionFor(item.studentId, AppState.selectedCourseForAtt.code)
               ? '<span class="text-[10px] font-bold text-amber-700">⏳ طلب الإزالة قيد المراجعة</span>' : ''}
           </div>
         `;
         container.appendChild(card);
+        if (AppState.attMgmt && AppState.attMgmtOpen && AppState.attMgmtOpen === item.studentId) container.appendChild(attMgmtMenu(item));
       });
+      attMgmtBtnRefresh();
 
       document.getElementById('attendanceStatsPill').classList.remove('hidden');
       document.getElementById('presentSummaryCount').innerText = `${presentCount} حاضر`;
       document.getElementById('absentSummaryCount').innerText = `${absentCount} غائب`;
     }
 
-    function setAllAttendanceState(isPresent) {
-      AppState.currentAttendanceRoster.forEach(item => { item.value = isPresent ? 1 : 0; });
-      setAttDirty(true);
-      renderAttendanceStudentList();
+    const CHECK_SVG = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+    const PEN_SVG = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
+    function attMgmtBtnRefresh() {
+      const b = document.getElementById('attMgmtBtn'); if (!b) return;
+      b.innerHTML = AppState.attMgmt ? CHECK_SVG + ' تم' : PEN_SVG + ' تعديل';
+      b.classList.toggle('bg-olive-700', !!AppState.attMgmt); b.classList.toggle('text-white', !!AppState.attMgmt);
+      b.classList.toggle('bg-olive-100', !AppState.attMgmt); b.classList.toggle('text-olive-900', !AppState.attMgmt);
+    }
+    function toggleAttMgmt() { AppState.attMgmt = !AppState.attMgmt; AppState.attMgmtOpen = null; renderAttendanceStudentList(); }
+    function attMgmtMenu(item) {
+      const code = AppState.selectedCourseForAtt ? AppState.selectedCourseForAtt.code : '';
+      const canMove = !!(AppState.selectedCourseForAtt && AppState.selectedCourseForAtt.isOwnCourse) && ownCourses().length >= 2;
+      const id = escapeHtml(item.studentId || ''), c = escapeHtml(code);
+      const row = (act, cls, txt) => `<button type="button" data-action="${act}" data-id="${id}" data-code="${c}" class="w-full text-start px-3 py-2.5 rounded-xl text-xs font-extrabold cursor-pointer ${cls}">${txt}</button>`;
+      const del = pendingDeletionFor(item.studentId, code)
+        ? '<div class="px-3 py-2 text-[11px] font-bold text-amber-700">⏳ طلب الإزالة من الدرس قيد المراجعة</div>'
+        : row('request-delete', 'text-red-700', 'طلب إزالة الطالب من هذا الدرس');
+      const m = document.createElement('div');
+      m.className = 'attMgmtMenu rounded-2xl border border-slate-200 bg-white p-1.5 space-y-0.5';
+      m.innerHTML = item.studentId
+        ? row('edit-student', 'text-olive-800', 'تحيين معطيات الطالب') + (canMove ? row('move-student', 'text-indigo-800', 'نقل إلى درس آخر') : '') + del
+        : '<div class="px-3 py-2 text-[11px] text-slate-400">بدون معرف</div>';
+      return m;
     }
 
 
@@ -4850,7 +4968,7 @@
         const parts = [];
         if (actions) parts.push(`${actions} بانتظار المراجعة`);
         if (alerts) parts.push(`⏰ ${alerts} متأخر`);
-        if (parts.length) t.innerText = parts.join(' • '); else t.innerHTML = itipHtml('طلبات التحاق الطلاب بدروس جديدة');
+        t.innerText = parts.length ? parts.join(' • ') : 'طلبات الالتحاق بالدروس';   // v1.47.3: the hint itself, no ⓘ
         t.className = 'text-xs font-semibold mt-0.5 ' + (alerts ? 'text-red-600' : 'text-slate-500');
       });
     }
@@ -4988,6 +5106,7 @@
       }
       document.getElementById('rfTeacherBox').classList.toggle('hidden', !!(rfPub && rfPub.a3));
       document.getElementById('rfToT3').classList.toggle('hidden', !(rfPub && rfPub.a3));
+      rfPasteReset();
       rfStep = 1; rfForce = false; renderRequestStep();
       document.getElementById('requestFormModal').style.zIndex = rfPub ? '250' : '';   // above the public lesson screen
       showModal('requestFormModal');
@@ -5017,6 +5136,86 @@
       apFree(document.getElementById('rfCity'), abroad);
       if (abroad) { if (c.value === 'تونس') c.value = ''; st.value = ''; c.focus(); }
       else { c.value = 'تونس'; st.value = ss.value; }
+    }
+    // v1.49.0: a request pasted as text (the WhatsApp message) fills what the app recognises; nothing is guessed, nothing is sent
+    function rfPasteReset() {
+      const b = document.getElementById('rfPasteBox'), m = document.getElementById('rfPasteMsg'), t = document.getElementById('rfPasteText');
+      if (b) b.classList.add('hidden'); if (m) { m.classList.add('hidden'); m.textContent = ''; } if (t) t.value = '';
+    }
+    function rfPasteToggle() { const b = document.getElementById('rfPasteBox'); b.classList.toggle('hidden'); if (!b.classList.contains('hidden')) document.getElementById('rfPasteText').focus(); }
+    const rfNz = (t) => apNorm(t).replace(/^و(?=ال)/, '').replace(/^ال/, '');
+    const rfAr09 = (t) => String(t || '').replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 1632)).replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 1776));
+    // the places of the official list that the text names: one place → الولاية + الحيّ; several in one الولاية → الولاية only; else nothing
+    function rfFindPlaces(text, list) {
+      const toks = apNorm(text).split(' ').filter(Boolean).map(rfNz), found = [];
+      (list || []).forEach((x) => {
+        if (!x || !x.n) return;
+        [x.n].concat(String(x.a || '').split('،')).map((a) => a.trim()).filter(Boolean).forEach((nm) => {
+          const nt = apNorm(nm).split(' ').filter(Boolean).map(rfNz); if (!nt.length || nt.join('').length < 3) return;
+          for (let i = 0; i + nt.length <= toks.length; i++) if (nt.every((w, k) => toks[i + k] === w)) found.push({ x, from: i, to: i + nt.length });
+        });
+      });
+      const keep = found.filter((f) => !found.some((g) => g !== f && g.from <= f.from && g.to >= f.to && (g.to - g.from) > (f.to - f.from)));
+      const seen = {}; return keep.map((f) => f.x).filter((x) => { if (seen[x.n]) return false; seen[x.n] = 1; return true; });
+    }
+    function rfParseAge(t) {
+      t = rfAr09(t); const n = (t.match(/\d{1,3}/) || [])[0];
+      if (n) { const a = +n; return a <= 15 ? '15-' : a <= 35 ? '16-35' : a <= 60 ? '36-60' : '60+'; }
+      const d = apNorm(t);
+      if (/(العشرينات|العشرين)/.test(d)) return '16-35';
+      if (/(الاربعينات|الخمسينات)/.test(d)) return '36-60';
+      if (/(الستينات|السبعينات|الثمانينات|التسعينات|كهل|شيخ|عجوز|متقاعد)/.test(d)) return '60+';
+      return '';
+    }
+    function rfParseType(text) {
+      const d = apNorm(text), hit = [];
+      if (/(عن بعد|اونلاين|online|zoom)/.test(d)) hit.push('عن بعد');
+      if (/(في البيت|في بيته|في بيتها|بالبيت|في منزل|بالمنزل|في المنزل)/.test(d)) hit.push('في بيته');
+      if (/(في المقر|بالمقر)/.test(d)) hit.push('في المقرّ');
+      return hit.length === 1 ? hit[0] : '';
+    }
+    const RF_LABELS = [['name', /^(الاسم ?و? ?اللقب|اسم الطالب|الاسم|اسم)/], ['phone', /^(رقم الهاتف|رقم الجوال|رقم|الهاتف|الجوال|هاتف|tel)/], ['place', /^(مكان السكن|مكان الاقامه|السكن|العنوان|المكان|مكان)/],
+      ['age', /^(العمر|السن)/], ['cult', /^(المستوي الثقافي|المستوي الدراسي|المستوي التعليمي|المستوي)/], ['mid', /^(الوسيط|الواسطه|الوساطه)/], ['type', /^نوع الدرس/]];
+    function rfParseRequest(text, list, ages, types) {
+      const R = { other: [] }, lines = String(text || '').split(/\r?\n/);
+      lines.forEach((raw) => {
+        let line = raw.replace(/[*_~]/g, '').replace(/\s+/g, ' ').trim(); if (!line) return;
+        const key = apNorm(line).replace(/[\u064B-\u0652]/g, ''); if (/^طلب /.test(key)) return;   // the title line: «طلب درس جديد (ضروري)»
+        const hit = RF_LABELS.find((L) => L[1].test(key)); if (!hit) { R.other.push(line); return; }
+        const m = apNorm(line).match(hit[1]); const val = line.slice(Math.min(line.length, (m ? m[0].length : 0))).replace(/^\s*[:：\-–]?\s*/, '').trim();
+        if (!val) return;
+        if (hit[0] === 'name') R.name = val.slice(0, 80);
+        else if (hit[0] === 'phone') { let ph = rfAr09(val).replace(/[^\d+]/g, '').replace(/^\+?216(?=\d{8}$)/, '').replace(/^00216(?=\d{8}$)/, ''); R.phone = ph.slice(0, 20); }
+        else if (hit[0] === 'place') R.placeText = val;
+        else if (hit[0] === 'age') { const g = rfParseAge(val); if (g && ages.indexOf(g) >= 0) R.age = g; else R.other.push(line); }
+        else if (hit[0] === 'mid') R.mid = val.slice(0, 80);
+        else if (hit[0] === 'type') { const t = rfParseType(val) || (types.indexOf(val) >= 0 ? val : ''); if (t) R.type = t; else R.other.push(line); }
+        else R.other.push(line);   // «المستوى الثقافي»: no field of its own
+      });
+      const t = rfParseType(text); if (!R.type && t && types.indexOf(t) >= 0) R.type = t;
+      if (R.placeText) {
+        const P = rfFindPlaces(R.placeText, list), govs = P.map((x) => x.v).filter((v, i, a) => v && a.indexOf(v) === i);
+        if (P.length === 1) { R.state = P[0].v; if (P[0].n !== P[0].v) R.city = P[0].n; else R.placeText = ''; if (R.city) R.placeText = ''; }
+        else if (P.length > 1 && govs.length === 1) R.state = govs[0];
+        if (R.placeText) R.other.unshift('مكان السكن: ' + R.placeText);
+      }
+      return R;
+    }
+    async function rfPasteRun() {
+      const box = document.getElementById('rfPasteText'); if (!box.value.trim()) return;
+      await ensureAreaList();
+      const ages = Array.from(document.getElementById('rfAge').options).map((o) => o.value), seg = document.getElementById('rfCourseTypeSeg'), types = (seg._items || []).map((i) => i[1]);
+      const R = rfParseRequest(box.value, AppState.areaList || [], ages, types); let n = 0;
+      if (R.name) { setVal('rfName', R.name); n++; }
+      if (R.phone) { setVal('rfPhone', R.phone); n++; }
+      if (R.type) { segFill('rfCourseType', seg._items, R.type, rfTypeChanged); rfTypeChanged(); n++; }
+      if (R.state && Array.from(document.getElementById('rfStateSel').options).some((o) => o.value === R.state)) { setVal('rfCountrySel', 'تونس'); setVal('rfStateSel', R.state); setVal('rfState', R.state); n++; if (R.city) { setVal('rfCity', R.city); n++; } }
+      if (R.age) { setVal('rfAge', R.age); n++; }
+      if (R.mid) { setVal('rfIntermediary', R.mid); n++; }
+      if (R.other.length) { const old = getVal('rfOther'); setVal('rfOther', ((old ? old + '\n' : '') + R.other.join('\n')).slice(0, 300)); n++; }
+      const m = document.getElementById('rfPasteMsg');
+      m.textContent = n ? 'تم ملء ' + n + ' ' + (n > 10 ? 'حقلاً' : 'حقول') + ' — راجعها قبل المتابعة' : 'لم يُعثر على أي معلومة معروفة';
+      m.classList.remove('hidden'); document.getElementById('rfPasteBox').classList.add('hidden'); document.getElementById('rfPasteText').value = '';
     }
     function validateRequestStep(n) {
       if (n === 1) {
@@ -5438,6 +5637,7 @@
       const td = new Date().getDay();
       const ahead = c => { const d = dayIdx(c.day); return d < 0 ? 99 : (d - td + 7) % 7; };
       own.sort((a, b) => ahead(a) - ahead(b) || timeMin(a.timing) - timeMin(b.timing) || String(a.book || '').localeCompare(String(b.book || ''), 'ar'));
+      const folded = [];   // v1.47.1: the courses whose attendance of this week is taken: one green line each, at the bottom
       own.forEach(c => {
         const n = getStudentCountForCourse(c.code), pal = categoryStyle(c.category), last = courseLastSession(c.code);
         const today = ahead(c) === 0 && c.status !== 'متوقف';
@@ -5446,6 +5646,7 @@
         if (di >= 0) dd.setDate(dd.getDate() - ((td - di + 7) % 7));
         const due = di >= 0 ? dd.getFullYear() + '-' + pad(dd.getMonth() + 1) + '-' + pad(dd.getDate()) : '';
         const doneWk = !!due && !!last && last >= due, skipWk = !doneWk && !!due && (AppState.noSessions || []).some(x => sameCode(x.courseCode, c.code) && x.date >= due);
+        if (doneWk && c.status !== 'متوقف') { folded.push(c); return; }
         const wk = c.status === 'متوقف' || !due ? '' : doneWk ? '<p class="text-[12px] font-extrabold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-2 py-1 w-fit">✓ تم تسجيل حضور هذا الأسبوع</p>'
           : skipWk ? '<p class="text-[12px] font-extrabold text-slate-600 bg-slate-100 border border-slate-200 rounded-lg px-2 py-1 w-fit">لم تُعقد حصة هذا الأسبوع</p>'
           : '<p class="text-[12px] font-extrabold text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2 py-1 w-fit">لم يُسجَّل حضور هذا الأسبوع</p>';
@@ -5468,6 +5669,16 @@
             <button type="button" data-action="edit-course" data-code="${escapeHtml(c.code)}" aria-label="تعديل معطيات الدرس" title="تعديل معطيات الدرس" class="px-3 py-2.5 bg-white text-slate-700 border border-slate-300 text-xs font-extrabold rounded-xl cursor-pointer">✎</button>
           </div>`;
         container.appendChild(card);
+      });
+      folded.forEach(c => {
+        const row = document.createElement('button');
+        row.type = 'button'; row.dataset.action = 'mc-open'; row.dataset.code = c.code; row.dataset.tab = 'att';
+        row.className = 'wkDone w-full p-3 rounded-2xl border border-emerald-200 flex items-center gap-3 text-right cursor-pointer';
+        row.style.background = '#ecfdf5';
+        row.innerHTML = `<span style="width:30px;height:30px;border-radius:50%;background:#059669;color:#fff;display:inline-flex;align-items:center;justify-content:center;flex:none"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span>
+          <span class="min-w-0 flex-1"><span class="block text-sm font-extrabold text-emerald-900 truncate">${escapeHtml(c.day || '—')} <span class="num-font">${escapeHtml(c.timing || '')}</span> · ${escapeHtml(c.book || 'درس')}</span><span class="block text-[11px] font-bold text-emerald-700">تم تسجيل حضور هذا الأسبوع</span>${courseStatusBadge(c) ? '<span class="block mt-1">' + courseStatusBadge(c) + '</span>' : ''}</span>
+          <svg class="shrink-0 text-emerald-700" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>`;
+        container.appendChild(row);
       });
     }
 
@@ -5561,15 +5772,20 @@
       }
 
       const canMove = !!course.isOwnCourse && ownCourses().length >= 2;
+      // v1.48.0: each student's attendance in this lesson (what this phone holds: the last 6 months)
+      const rate = courseRates(course.code), anyRate = enrolled.some(st => rate[normalizeArabic(st.name)]);
+      { const tp = document.getElementById('mcRateTip'); if (tp) { tp.innerHTML = tipBtn(); tp.classList.toggle('hidden', !anyRate); } }
       enrolled.forEach(st => {
         const card = document.createElement('div');
         card.className = "p-4 glass-card rounded-2xl space-y-2";
+        const r = rate[normalizeArabic(st.name)], pct = r ? Math.round(100 * r.p / r.t) : null;
         card.innerHTML = `
-          <div class="flex items-start justify-between">
+          <div class="flex items-start justify-between gap-2">
             <div>
               <h4 class="text-sm font-bold text-slate-900">${escapeHtml(st.name)}</h4>
               <p class="text-xs text-slate-500">مستوى ${escapeHtml(st.level || '1')} • ${escapeHtml(st.city || 'غير محدد')}</p>
             </div>
+            ${pct === null ? '' : `<span class="shrink-0 text-xs font-extrabold px-2 py-1 rounded-lg num-font ${pct >= 75 ? 'bg-emerald-50 text-emerald-800' : pct >= 50 ? 'bg-amber-50 text-amber-800' : 'bg-red-50 text-red-700'}">${pct}%</span>`}
           </div>
           ${st.phone ? `<a href="tel:${escapeHtml(safePhone(st.phone))}" class="text-xs font-bold text-olive-700 num-font block pt-1">📞 <bdi dir="ltr">${escapeHtml(st.phone)}</bdi></a>` : ''}
           ${st.id ? `<div class="grid ${canMove ? 'grid-cols-2' : 'grid-cols-1'} gap-2 pt-2 border-t border-slate-200">
@@ -5584,6 +5800,18 @@
       });
     }
 
+    // v1.48.0: per student of a lesson: present / sessions where he was marked (one mark per day)
+    function courseRates(code) {
+      const by = {};
+      (AppState.attendance || []).forEach(a => {
+        if (!sameCode(a.courseCode, code)) return;
+        const k = normalizeArabic(a.studentName), d = by[k] || (by[k] = {});
+        d[a.date] = a.value === 1 ? 1 : (d[a.date] || 0);
+      });
+      const out = {};
+      Object.keys(by).forEach(k => { const v = Object.values(by[k]); if (v.length) out[k] = { p: v.filter(x => x === 1).length, t: v.length }; });
+      return out;
+    }
     function openAddStudentForCurrentCourse() {
       const course = AppState.currentSelectedCourseForStudents;
       openAddStudentModal(course ? course.code : undefined);
@@ -5690,6 +5918,7 @@
 
     let currentActiveView = 'viewDashboard';
     function switchView(targetId) {
+      if (targetId !== 'viewActivities' && classDirty()) { classLeaveGuard(() => switchView(targetId)); return; }
       ['viewDashboard', 'viewMyCourses', 'viewCourseStudents', 'viewFollowUp', 'viewRequests', 'viewActivities', 'viewCeo'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.classList.toggle('hidden', id !== targetId);
@@ -5732,6 +5961,9 @@
     }
 
     // ---- v1.34.0: ⓘ hints, form steps and drafts kept on this phone ----
+    // v1.48.0: an ⓘ whose text opens under its whole block (data-tiphost), not where the ⓘ sits
+    function tipBtn() { return '<span class="itip"><span role="button" tabindex="0" onclick="event.stopPropagation();var t=this.closest(\'[data-tiphost]\').querySelector(\'.tipBelow\');if(t)t.classList.toggle(\'hidden\')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();this.click()}" aria-label="معلومة">ⓘ</span></span>'; }
+    function tipBox(text) { return '<div class="tipBelow hidden mt-1 text-[11px] font-bold text-slate-600 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2">' + text + '</div>'; }
     function itipHtml(text) { return '<span class="itip"><span role="button" tabindex="0" onclick="itipToggle(this, event)" onkeydown="itipKey(this, event)" aria-label="معلومة">ⓘ</span><span class="itip-t hidden">' + text + '</span></span>'; }
     // v1.40.7: an ⓘ is never a <button> nor a <p>: inside a button card or a paragraph they broke the page (the screens
     // after the requests card fell outside the frame) and parted the ⓘ from its text
@@ -6562,7 +6794,7 @@
     // ==========================================
     // ANDROID BACK BUTTON: never quits by mistake
     // ==========================================
-    const MODAL_IDS = ['viewAsModal', 'dupStudentModal', 'nameSuggestModal', 'nameInboxModal', 'createCourseModal', 'requestPlaceModal', 'requestFormModal', 'requestDetailModal', 'deleteRequestModal', 'deletionInboxModal', 'feedModal', 'topicHistoryModal', 'moveStudentModal', 'confirmLeaveAttendanceModal', 'addStudentModal', 'editStudentModal', 'editCourseModal', 'courseChangeModal', 'notificationsModal'];
+    const MODAL_IDS = ['confirmLeaveClassModal', 'viewAsModal', 'dupStudentModal', 'nameSuggestModal', 'nameInboxModal', 'createCourseModal', 'requestPlaceModal', 'requestFormModal', 'requestDetailModal', 'deleteRequestModal', 'deletionInboxModal', 'feedModal', 'topicHistoryModal', 'moveStudentModal', 'confirmLeaveAttendanceModal', 'addStudentModal', 'editStudentModal', 'editCourseModal', 'courseChangeModal', 'notificationsModal'];
     function openModalId() {
       for (const id of MODAL_IDS) {
         const el = document.getElementById(id);
@@ -6720,7 +6952,7 @@
         case 'contrib-toggle': AppState.contrib.open = !AppState.contrib.open; if (AppState.contrib.open && !AppState.contrib.data) contribLoad(); else renderContrib(); break;
         case 'contrib-save-all': contribSaveAll(); break;
         case 'contrib-class': AppState.contrib.cls = d.key; renderContrib(); break;
-        case 'act-view': AppState.actView = d.v; if (AppState.cls) AppState.cls.fu = false; renderActivities(); break;
+        case 'act-view': classLeaveGuard(() => { AppState.actView = d.v; if (AppState.cls) AppState.cls.fu = false; renderActivities(); }); break;
         case 'class-save-all': classSaveAll(); break;
         case 'class-retry': classLoad(); break;
         case 'class-att-save': classAttSave(); break;
@@ -6729,13 +6961,14 @@
         case 'class-fu-open': classFuOpen(d.id); break;
         case 'class-fu-close': classFuClose(); break;
         case 'class-att-all': classAttAll(Number(d.v)); break;
+        case 'class-edit-toggle': AppState.cls.edit = !AppState.cls.edit; renderClass(); break;
+        case 'class-edit-member': openEditStudentModal(d.id); break;
         case 'class-date-set': classDatePick(d.date); break;
+        case 'class-week-set': classWeekPick(d.date); break;
+        case 'class-flag': classFlagSet(d.id, Number(d.v)); break;
+        case 'class-hand': classHandSave(d.month); break;
+        case 'class-day-save': classDaySave(); break;
         case 'class-month-set': classMonthPick(d.month); break;
-        case 'class-date-prev': classDateShift(-1); break;
-        case 'class-date-next': classDateShift(1); break;
-        case 'class-date-today': classDateShift(0); break;
-        case 'class-month-prev': classMonthShift(-1); break;
-        case 'class-month-next': classMonthShift(1); break;
         case 'pub-mark': pubMark(d.id, d.p !== '0'); break;
         case 'pub-new-toggle': AppState.pub.newOpen = !AppState.pub.newOpen; renderPub(); if (AppState.pub.newOpen) { const e = document.getElementById(AppState.pub.q && !/\d/.test(AppState.pub.q) ? 'pubNewPhone' : 'pubNewName'); if (e) e.focus(); } break;
         case 'pub-new-save': pubNewSave(); break;

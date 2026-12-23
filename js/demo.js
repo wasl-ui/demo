@@ -96,7 +96,8 @@
 
   // ---------------------------------------------------------------- simulated phone-to-phone exchange
   // The sync button opens these screens instead of the real ones: same look, nothing is really sent or received
-  // (no other phone, no station, no network). A fake file can be saved. Every screen says it is a simulation.
+  // (no other phone, no station, no network). A fake file can be saved («أو تنزيل الملف» only). Every screen says it is a
+  // simulation. v1.47.2: from afar, the screens of the Android app (croc inside the app), nothing downloaded.
   const SIM = (function () {
     let layer = null, qr = null, timers = [], pending = 3;
     const $ = (s) => (layer ? layer.querySelector(s) : null);
@@ -148,18 +149,36 @@
       $('#smSave').onclick = () => saveFake('send');
       $('#smToRead').onclick = read;
     }
+    // v1.47.2: from afar, the screens of the Android app (croc inside the app): the words, «أرسلتُ الكلمات», then
+    // «لا تخرج من هذه الشاشة حتى يصل الملف». Nothing is downloaded, nothing leaves this page.
+    const COPY_ICON = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15H4.5A1.5 1.5 0 0 1 3 13.5v-9A1.5 1.5 0 0 1 4.5 3h9A1.5 1.5 0 0 1 15 4.5V5"/></svg>';
+    const COPIED_ICON = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+    const later = (ms, f) => timers.push(setTimeout(f, ms));
     function sendFar() {
-      const name = fname('send');
       paint(X + '<h2>إرسال عن بعد</h2>' + NOTE +
-        step('✓', true, '<b>الملف جاهز</b><div style="font-size:12px;color:#64748b">حُفظ في التنزيلات: <span dir="ltr">' + name + '</span></div>') +
-        step(2, true, '<b>افتح صفحة الإرسال</b><div style="font-size:12.5px;color:#475569;margin:2px 0 6px">اختر الملف الذي حُفظ للتو.</div><button class="ob" id="smOpen" style="margin:0">فتح صفحة الإرسال</button>') +
-        step(3, false, '<b>أرسل الكلمات التي تظهر</b><div style="font-size:12.5px;color:#475569">تظهر ثلاث كلمات. أرسلها للشخص الذي سيستلم.</div>'));
-      saveFake('send');
-      $('#smOpen').onclick = () => {
-        paint(X + '<h2>صفحة الإرسال</h2>' + NOTE + '<p>الملف المختار: <span dir="ltr">' + name + '</span></p><p>الكلمات التي تظهر الآن:</p>' +
-          '<div dir="ltr" style="font:800 22px monospace;text-align:center;background:#eef2f0;border-radius:14px;padding:14px;margin:8px 0">' + WORDS + '</div><p id="smWait">بانتظار الشخص الذي سيستلم…</p>');
-        timers.push(setTimeout(() => { pending = 0; done('تمّ الإرسال', 'استلم <b>' + other() + '</b> ملفك.'); }, 4000));
-      };
+        '<p style="margin:10px 0 0;font-weight:800">أرسل هذه الكلمات إلى الشخص:</p>' +
+        '<div class="code" id="smCode" style="font-size:24px;letter-spacing:1px" dir="ltr">' + WORDS.replace(/-/g, ' - ') + '</div>' +
+        '<button class="ob l" id="smCopy" style="margin:0;display:flex;align-items:center;justify-content:center;gap:7px">' + COPY_ICON + '<span>نسخ الكلمات</span></button>' +
+        '<p style="font-size:12.5px;color:#475569;margin:10px 0 0">برسالة أو مكالمة، ثم ارجع إلى هنا.</p>' +
+        '<button class="ob" id="smSent">أرسلتُ الكلمات</button>');
+      $('#smCopy').onclick = async () => { try { await navigator.clipboard.writeText(WORDS); } catch (e) { /* the words stay on screen */ } $('#smCopy').innerHTML = COPIED_ICON + '<span>نُسخت</span>'; };
+      $('#smSent').onclick = sendGo;
+    }
+    function sendGo() {
+      paint(X + '<h2>إرسال عن بعد</h2>' + NOTE +
+        '<div class="stay" id="smStay">لا تخرج من هذه الشاشة حتى يصل الملف.</div>' +
+        '<div id="smState" class="note">جارٍ الاتصال…</div>' +
+        '<p id="smWordsLine" style="font-size:12.5px;color:#475569;margin:8px 0 0">الكلمات: <b dir="ltr">' + WORDS.replace(/-/g, ' ') + '</b></p>' +
+        '<button class="ob" id="smDone" style="display:none">تمّ</button>');
+      const state = (t, ok) => { const e = $('#smState'); if (e) { e.textContent = t; e.style.background = ok ? '#f0fdf4' : ''; e.style.color = ok ? '#166534' : ''; } };
+      later(1200, () => state('في انتظار أن يكتب الكلمات عنده…'));
+      later(3800, () => state('جارٍ الإرسال…'));
+      [20, 45, 70, 90, 100].forEach((v, i) => later(4300 + i * 450, () => state('جارٍ الإرسال… ' + v + '٪')));
+      later(6800, () => {
+        ['#smStay', '#smWordsLine'].forEach((i) => { const e = $(i); if (e) e.style.display = 'none'; });
+        state('✓ وصل الملف إلى الطرف الآخر.', true); pending = 0;
+        const d = $('#smDone'); if (d) { d.style.display = 'block'; d.onclick = close; }
+      });
     }
     // ---- receive
     function read() {
@@ -176,19 +195,25 @@
     }
     function readFar() {
       paint(X + '<h2>استلام عن بعد</h2>' + NOTE +
-        step(1, true, '<b>الكلمات التي وصلتك</b><div style="font-size:12.5px;color:#475569;margin:2px 0 6px">اكتبها أو الصقها هنا.</div><input id="smWords" dir="ltr" placeholder="river-moon-apple" autocomplete="off"><button class="ob l" id="smPaste" style="margin:6px 0 0">لصق</button>') +
-        step(2, true, '<b>افتح صفحة الاستلام</b><div style="font-size:12.5px;color:#475569;margin:2px 0 6px">تنزل الصفحة الملف عندما تكتب الكلمات.</div><button class="ob" id="smOpen" style="margin:0">فتح صفحة الاستلام</button>') +
-        step(3, true, '<b>افتح الملف هنا</b><div style="font-size:12.5px;color:#475569;margin:2px 0 6px">اختر الملف الذي نزّلته.</div><button class="ob" id="smFile" style="margin:0">اختيار الملف</button>'));
-      $('#smPaste').onclick = () => { $('#smWords').value = WORDS; };
-      $('#smOpen').onclick = () => {
-        const w = ($('#smWords').value || WORDS).trim() || WORDS;
-        paint(X + '<h2>صفحة الاستلام</h2>' + NOTE + '<p>الكلمات: <span dir="ltr" style="font-weight:800">' + w + '</span></p><div style="background:#eef2f0;border-radius:12px;height:14px;overflow:hidden;margin:12px 0"><div id="smBar" style="height:100%;width:0;background:#047857;transition:width 2.4s linear"></div></div><p id="smDl">جارٍ تنزيل الملف…</p>');
-        timers.push(setTimeout(() => { const b = $('#smBar'); if (b) b.style.width = '100%'; }, 50));
-        timers.push(setTimeout(() => { const t = $('#smDl'); if (t) t.textContent = 'نزل الملف ' + fname('reply') + '. ارجع إلى التطبيق واختره.'; paintBackBtn(); }, 2700));
+        '<p>اكتب الكلمات الثلاث التي وصلتك، كما هي:</p>' +
+        '<input id="smWords" dir="ltr" placeholder="river moon apple" autocomplete="off" autocapitalize="off" spellcheck="false" style="width:100%;box-sizing:border-box;padding:12px;border-radius:14px;border:1px solid #cbd5e1;font-size:17px;text-align:center">' +
+        '<div class="row" style="margin-top:8px"><button class="ob" id="smGo">استلام</button><button class="ob l" id="smPaste">لصق</button></div>' +
+        '<div class="stay" id="smStay" style="display:none">لا تخرج من هذه الشاشة حتى يصل الملف.</div>' +
+        '<div id="smState" class="note" style="display:none"></div><div id="smErr" class="err" style="display:none"></div>');
+      const inp = $('#smWords');
+      const state = (t) => { const e = $('#smState'); if (e) { e.textContent = t; e.style.display = t ? 'block' : 'none'; } const w = $('#smStay'); if (w) w.style.display = t ? 'block' : 'none'; };
+      $('#smPaste').onclick = () => { inp.value = WORDS.replace(/-/g, ' '); };
+      $('#smGo').onclick = () => {
+        const code = String(inp.value || '').toLowerCase().trim().split(/[^a-z]+/).filter(Boolean).join('-');
+        const err = $('#smErr'); err.style.display = 'none';
+        if (!/^[a-z]+(-[a-z]+){2,3}$/.test(code)) { err.textContent = 'اكتب الكلمات الثلاث كما وصلتك، بالحروف اللاتينية.'; err.style.display = 'block'; return; }
+        $('#smGo').disabled = true; inp.disabled = true;
+        state('جارٍ الاتصال…');
+        later(1200, () => state('في انتظار المرسل…'));
+        [15, 40, 65, 85, 100].forEach((v, i) => later(3000 + i * 450, () => state('جارٍ الاستلام… ' + v + '٪')));
+        later(5600, () => done('تمّ الاستلام', 'وصلت تحيينات جديدة (3) من <b>' + other() + '</b>.'));
       };
-      $('#smFile').onclick = pickFile;
     }
-    function paintBackBtn() { const t = $('#smDl'); if (!t) return; const b = document.createElement('button'); b.className = 'ob'; b.textContent = 'رجوع إلى التطبيق'; b.onclick = readFar; t.after(b); }
     function pickFile() {
       const name = fname('reply');
       paint(X + '<h2>اختيار الملف</h2>' + NOTE + '<p>ملفات في التنزيلات:</p>' +

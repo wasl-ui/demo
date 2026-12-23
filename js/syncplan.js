@@ -10,7 +10,6 @@
  *            T4/A4 being the only ones who reach the station, v1.46.1);
  *   handBack (level 4 only: the station's replies to send down to the level 3 by croc, after the station);
  *   done    (nothing; with the next day something is due).
- * `reminders` gives the weekly notifications (one per day at most).
  */
 (function (root, factory) {
   const api = factory();
@@ -72,16 +71,5 @@
     return { kind: 'done', next: nxt };
   }
 
-  /** The weekly reminders of this phone: [{wd, h, m, text}], one per day at most (texts joined). */
-  function reminders(plan, hour) {
-    const D = days(plan), by = {};
-    ((plan && plan.chains) || []).forEach((c) => {
-      if (!c || c.level < 1 || c.level > 4) return;
-      if (c.level >= 2 && (c.collect || []).length) (by[D[c.level - 2]] = by[D[c.level - 2]] || []).push('اليوم: استلم تحيينات فريقك');
-      (by[D[c.level - 1]] = by[D[c.level - 1]] || []).push(c.level === 4 ? 'اليوم: موعد المحطة' : 'حان وقت إرسال التحيينات 🕊️');   // v1.46.3
-    });
-    return Object.keys(by).map(Number).sort((a, b) => a - b).map((wd) => ({ wd, h: hour === undefined ? 9 : hour, m: 0, text: Array.from(new Set(by[wd])).join('، ثم ') }));
-  }
-
-  return { next, reminders, lastDue, nextDue, days, DEFAULT_DAYS, DAY_AR };
+  return { next, lastDue, nextDue, days, DEFAULT_DAYS, DAY_AR };
 });

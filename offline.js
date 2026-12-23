@@ -16,13 +16,17 @@
   if (worker) worker.onmessage = (e) => { const { id, result, error } = e.data; const p = waiting.get(id); if (!p) return; waiting.delete(id); if (error) { const er = new Error(error.message); er.code = error.code; p.reject(er); } else p.resolve(result); };
   const rpc = AS ? (method, ...args) => AS.rpc(method, args) : (method, ...args) => new Promise((resolve, reject) => { const id = ++seq; waiting.set(id, { resolve, reject }); worker.postMessage({ id, method, args }); });
 
-  const READS = { init: 1, actInit: 1, ceoInit: 1, areaList: 1, pubLoad: 1, pubSearch: 1, majlisInit: 1, majlisSearch: 1, actClassInit: 1, actContribInit: 1, login: 1, logout: 1 };
+  const READS = { init: 1, actInit: 1, ceoInit: 1, areaList: 1, pubLoad: 1, pubSearch: 1, majlisInit: 1, majlisSearch: 1, actClassInit: 1, actCFlagInit: 1, actPubL7Init: 1, actContribInit: 1, login: 1, logout: 1 };
   window.LocalBackend = {
     async call(body) {
       try {
         const r = await rpc('api', body);
         if (body && body.action === 'login' && r && r.success) afterLogin();
-        else if (body && !READS[body.action]) updateBadge();
+        else if (body && !READS[body.action]) {
+          updateBadge(); markUsed();
+          if (r && r.success && (body.action === 'saveAttendance' || body.action === 'markNoSession') && body.courseCode && body.date) markDone(body.courseCode, body.date);
+          
+        }
         return r;
       }
       catch (e) { if (e.code === 'STATION_LOCKED') return { success: false, code: 'SESSION_EXPIRED', error: e.message }; if (e.code === 'LOCKED') return { success: false, code: 'SESSION_EXPIRED', error: 'انتهت الجلسة، يرجى تسجيل الدخول من جديد.' }; return { success: false, code: e.code || 'ERROR', error: e.message }; }
@@ -39,7 +43,7 @@
     if (Date.now() - Number(ov.dataset.since) < 20000 || document.getElementById('offSlow')) return;
     const box = document.createElement('div'); box.id = 'offSlow';
     box.style.cssText = 'margin-top:14px;max-width:290px;text-align:center;background:#fff;border-radius:16px;padding:12px 14px;font:700 13px/1.7 Tajawal,sans-serif;color:#334155';
-    box.innerHTML = 'تأخّر الرد. إن لم ينتهِ، أغلق هذه النافذة، ثم تأكّد هل حُفظ ما أدخلته قبل إعادته. وإن تكرّر، أغلق التطبيق وأعد فتحه.<button type="button" style="display:block;width:100%;margin-top:8px;padding:9px;border:0;border-radius:12px;background:#1e382b;color:#fff;font:800 14px Tajawal,sans-serif">إغلاق</button>';
+    box.innerHTML = 'تأخّر الرد. إن لم ينتهِ، أغلق هذه النافذة، ثم تأكّد هل حُفظ ما أدخلته قبل إعادته. وإن تكرّر، أغلق التطبيق وأعد فتحه.<button type="button" style="display:block;width:100%;margin-top:8px;padding:9px;border:0;border-radius:12px;background:var(--hdr,#1e382b);color:#fff;font:800 14px Tajawal,sans-serif">إغلاق</button>';
     box.querySelector('button').onclick = () => { ov.classList.add('hidden'); box.remove(); };
     ov.appendChild(box);
   }, 2000);
@@ -61,19 +65,19 @@
     #offLayer p{font-size:13px;line-height:1.8;color:#334155;margin:6px 0}
     #offLayer label{display:block;font-size:12px;font-weight:800;margin:10px 0 4px;color:#1e293b}
     #offLayer input{width:100%;padding:12px 14px;border:1px solid #cbd5e1;border-radius:14px;font-size:15px;box-sizing:border-box}
-    #offLayer .ob{display:block;width:100%;margin-top:10px;padding:13px;border-radius:14px;border:0;font-weight:900;font-size:14px;cursor:pointer;background:#1e382b;color:#fff;font-family:inherit}
-    #offLayer .ob.l{background:#eef2f0;color:#1e382b}
+    #offLayer .ob{display:block;width:100%;margin-top:10px;padding:13px;border-radius:14px;border:0;font-weight:900;font-size:14px;cursor:pointer;background:var(--hdr,#1e382b);color:#fff;font-family:inherit}
+    #offLayer .ob.l{background:var(--th-tint,#eef2f0);color:var(--hdr,#1e382b)}
     #offLayer input.pinf,input.pinf{-webkit-text-security:disc;text-security:disc}
     #offLayer .ways{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:12px}
-    #offLayer .way{display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 4px;border-radius:16px;border:1px solid #d5e0da;background:#f4f8f6;color:#1e382b;cursor:pointer;font-family:inherit}
+    #offLayer .way{display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 4px;border-radius:16px;border:1px solid var(--th-line,#d5e0da);background:var(--th-soft,#f4f8f6);color:var(--hdr,#1e382b);cursor:pointer;font-family:inherit}
     #offLayer .way span{font-weight:900;font-size:13px;line-height:1.25;text-align:center}#offLayer .way small{font-size:11px;color:#64748b}
-    #offLayer .way.on{background:#1e382b;color:#fff;border-color:#1e382b}#offLayer .way.on small{color:#cbd5e1}
+    #offLayer .way.on{background:var(--hdr,#1e382b);color:#fff;border-color:var(--hdr,#1e382b)}#offLayer .way.on small{color:#cbd5e1}
     #offLayer .lnk{display:block;margin:8px auto 0;border:0;background:none;color:#64748b;text-decoration:underline;font-family:inherit;font-size:12px;cursor:pointer}
     #offLayer .ob.r{background:#fee2e2;color:#b91c1c}
     #offLayer .note{background:#f0fdf4;border:1px solid #bbf7d0;border-radius:14px;padding:10px 12px;font-size:12.5px;line-height:1.8}
     #offAreaHint .warn{background:#fffbeb;border:1px solid #fde68a;border-radius:14px;padding:10px 12px;font-size:12.5px;line-height:1.8;color:#78350f}
     #offAreaHint .note{background:#f0fdf4;border:1px solid #bbf7d0;border-radius:14px;padding:10px 12px;font-size:12.5px;line-height:1.8}
-    #offAreaHint .ob{display:block;width:100%;padding:10px;border:0;border-radius:12px;background:#eef2f0;color:#1e382b;font-weight:800;font-family:inherit;cursor:pointer}
+    #offAreaHint .ob{display:block;width:100%;padding:10px;border:0;border-radius:12px;background:var(--th-tint,#eef2f0);color:var(--hdr,#1e382b);font-weight:800;font-family:inherit;cursor:pointer}
     #offLayer .warn{background:#fffbeb;border:1px solid #fde68a;border-radius:14px;padding:10px 12px;font-size:12.5px;line-height:1.8;color:#78350f}
     #offLayer .stay{background:#fffbeb;border:2px solid #f59e0b;border-radius:16px;padding:14px 12px;margin:10px 0;font-size:16px;font-weight:900;line-height:1.6;color:#78350f;text-align:center}
     #offLayer .err{background:#fef2f2;border:1px solid #fecaca;border-radius:14px;padding:10px 12px;font-size:12.5px;color:#7f1d1d;margin-top:8px}
@@ -84,12 +88,12 @@
     #offLayer .steps{display:flex;gap:6px;margin:0 0 12px}
     #offLayer .steps>div{flex:1;text-align:center;font-size:11px;font-weight:800;color:#94a3b8}
     #offLayer .steps b{display:flex;align-items:center;justify-content:center;width:28px;height:28px;margin:0 auto 3px;border-radius:50%;background:#e2e8f0;color:#64748b;font-size:13px}
-    #offLayer .steps .on{color:#1e382b}#offLayer .steps .on b{background:#1e382b;color:#fff}
+    #offLayer .steps .on{color:var(--hdr,#1e382b)}#offLayer .steps .on b{background:var(--hdr,#1e382b);color:#fff}
     #offLayer .steps .done{color:#047857}#offLayer .steps .done b{background:#d1fae5;color:#047857}
     #offLayer .wait{background:#fffbeb;border:1px solid #fde68a;border-radius:14px;padding:10px 12px;font-size:13px;font-weight:700;line-height:1.8;color:#78350f;margin:10px 0}
     #offLayer .sum{background:#f8fafc;border:1px solid #e2e8f0;border-radius:14px;padding:10px 12px;font-size:13px;line-height:1.9;margin:8px 0}
     #offLayer .big{font-size:56px;line-height:1;text-align:center;margin:8px 0 2px}
-    #offLayer .ob.g{background:#047857;color:#fff}
+    #offLayer .ob.g{background:var(--th-p,#047857);color:#fff}
     #offLayer textarea{width:100%;padding:10px 12px;border:1px solid #cbd5e1;border-radius:14px;font-size:14px;box-sizing:border-box;font-family:inherit}
     #offLayer select{width:100%;padding:12px 14px;border:1px solid #cbd5e1;border-radius:14px;font-size:15px;box-sizing:border-box;background:#fff;font-family:inherit}
     #offLayer .evc{display:block;width:100%;text-align:right;background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:12px 14px;margin:8px 0;cursor:pointer;font-family:inherit;color:#1e293b}
@@ -108,10 +112,10 @@
     #offFresh.round .rb{color:#fff;border-radius:999px;padding:7px 14px;font:800 13px/1.2 Tajawal,sans-serif;white-space:nowrap}
     body.offBlur #appShell main,body.offBlur #offDock{filter:blur(9px);pointer-events:none;user-select:none}
     #offBlurNote{position:fixed;left:16px;right:16px;top:30%;z-index:80;background:#fff;border:1px solid #fecaca;border-radius:18px;padding:18px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.18);font-family:Tajawal,sans-serif}
-    #offBlurNote .ob{display:block;width:100%;padding:13px;border-radius:14px;border:0;font-weight:900;font-size:14px;cursor:pointer;background:#1e382b;color:#fff;font-family:inherit}
+    #offBlurNote .ob{display:block;width:100%;padding:13px;border-radius:14px;border:0;font-weight:900;font-size:14px;cursor:pointer;background:var(--hdr,#1e382b);color:#fff;font-family:inherit}
     #offBlurNote b{display:block;color:#991b1b;font-size:15px;margin-bottom:6px}#offBlurNote p{font-size:13px;color:#334155;margin:0 0 12px}
     #offDock{position:fixed;left:0;right:0;bottom:0;z-index:45;display:flex;gap:8px;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:rgba(255,255,255,.97);border-top:1px solid #e2e8f0;box-shadow:0 -4px 18px rgba(15,23,42,.08);direction:rtl}
-    #offDock button{flex:1;display:flex;align-items:center;justify-content:center;gap:7px;min-height:46px;padding:8px 10px;border-radius:14px;border:1px solid #e2e8f0;background:#f8fafc;color:#1e382b;font:800 13.5px Tajawal,sans-serif;cursor:pointer}
+    #offDock button{flex:1;display:flex;align-items:center;justify-content:center;gap:7px;min-height:46px;padding:8px 10px;border-radius:14px;border:1px solid #e2e8f0;background:#f8fafc;color:var(--hdr,#1e382b);font:800 13.5px Tajawal,sans-serif;cursor:pointer}
     #offDock button:active{background:#e2e8f0}
     #offDock button{flex:1 1 0;min-width:0}
     #offDock.n4{gap:5px;padding-left:6px;padding-right:6px}
@@ -127,7 +131,7 @@
     #offLayer .plc{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:11px 13px;margin:8px 0;color:#1e293b}
     #offLayer .plc.pldr{background:repeating-linear-gradient(135deg,#fff,#fff 10px,#fffbeb 10px,#fffbeb 20px);border-style:dashed;border-color:#f59e0b}
     #offLayer .plc small{display:block;color:#475569;font-size:12px;margin-top:3px;line-height:1.6}
-    #offLayer .pld{margin:14px 2px 2px;font-size:13.5px;color:#1e382b}
+    #offLayer .pld{margin:14px 2px 2px;font-size:13.5px;color:var(--hdr,#1e382b)}
     #offLayer .pld small{color:#64748b;font-weight:500}
     #offLayer .pld.today{color:#0369a1}
     #offLayer .plchips{display:flex;flex-wrap:wrap;gap:6px 12px;margin:4px 0 6px}
@@ -135,8 +139,8 @@
     #offLayer .plchips input{width:auto;margin:0}
     #offLayer .chip{display:inline-block;font-size:11px;font-weight:800;border-radius:999px;padding:2px 9px}
     #offLayer .chip.p{background:#dcfce7;color:#166534}#offLayer .chip.t{background:#fef3c7;color:#92400e}
-    #offLayer .mini{border:0;border-radius:10px;padding:7px 10px;font-weight:800;font-size:12px;cursor:pointer;font-family:inherit;background:#eef2f0;color:#1e382b}
-    #offLayer .mini.on{background:#1e382b;color:#fff}#offLayer .mini.x{background:#fee2e2;color:#b91c1c}
+    #offLayer .mini{border:0;border-radius:10px;padding:7px 10px;font-weight:800;font-size:12px;cursor:pointer;font-family:inherit;background:var(--th-tint,#eef2f0);color:var(--hdr,#1e382b)}
+    #offLayer .mini.on{background:var(--hdr,#1e382b);color:#fff}#offLayer .mini.x{background:#fee2e2;color:#b91c1c}
     #offSyncBtn{position:relative}
     #offSyncBadge{position:absolute;top:2px;left:2px;min-width:16px;height:16px;border-radius:9px;background:#d97706;color:#fff;font-size:10px;font-weight:800;display:none;align-items:center;justify-content:center;padding:0 3px}
     /* the header refresh button: on a phone, new data only comes with «أخذ التحيينات» */
@@ -151,7 +155,7 @@
   function stopWidgets() { widgets.forEach((w) => { try { w.stop(); } catch (e) { /* stopped */ } }); widgets = []; }
   function show(html) {
     stopWidgets();
-    if (!layer) { layer = document.createElement('div'); layer.id = 'offLayer'; document.body.appendChild(layer); }
+    if (!layer || !layer.isConnected) { layer = document.createElement('div'); layer.id = 'offLayer'; document.body.appendChild(layer); }
     layer.innerHTML = '<div class="oc">' + html + '</div>';
     layer.scrollTop = 0;
     return layer;
@@ -479,7 +483,7 @@ const itipO = (t) => '<span class="itipo"><span role="button" tabindex="0" aria-
 
   // ---------------------------------------------------------------- sync
   const REASONS = { 'action not allowed': 'عملية غير مسموحة', 'bad payload': 'بيانات غير صالحة', 'refused after review': 'رفضتها الإدارة بعد المراجعة' };
-  const ACTIONS = { actClassAbsNote: 'متابعة غياب الصف', undoAdd: 'إزالة إضافة خاطئة', saveAttendance: 'تسجيل حضور', addStudent: 'إضافة طالب', updateStudent: 'تحيين طالب', createCourse: 'فتح درس', updateCourse: 'تعديل درس', updateCourseBook: 'تغيير الكتاب', moveStudent: 'نقل طالب', requestDeletion: 'طلب إزالة', suggestNameChange: 'اقتراح اسم', markNoSession: 'درس لم ينعقد', clearNoSession: 'إلغاء «لم ينعقد»', markFeedSeen: 'قراءة التنبيهات', createRequest: 'طلب درس', assignRequest: 'إسناد طلب', setRequestStatus: 'حالة طلب', addRequestNote: 'ملاحظة', placeRequest: 'إدماج طلب', logFollowUp: 'متابعة', requestDetails: 'طلب تفاصيل', spotDecision: 'اعتماد فوري', evCreate: 'مناسبة جديدة', evMark: 'تسجيل في مناسبة', evNew: 'شخص جديد في مناسبة', evGuests: 'عدد الضيوف' };
+  const ACTIONS = { actPubL7Save: 'حضور الدرس العام', actCFlagSave: 'دفع المساهمة', actCHandSave: 'تسليم المساهمة', actClassDaySet: 'يوم نشاط الصف', actClassAbsNote: 'متابعة غياب الصف', undoAdd: 'إزالة إضافة خاطئة', saveAttendance: 'تسجيل حضور', addStudent: 'إضافة طالب', updateStudent: 'تحيين طالب', createCourse: 'فتح درس', updateCourse: 'تعديل درس', updateCourseBook: 'تغيير الكتاب', moveStudent: 'نقل طالب', requestDeletion: 'طلب إزالة', suggestNameChange: 'اقتراح اسم', markNoSession: 'درس لم ينعقد', clearNoSession: 'إلغاء «لم ينعقد»', markFeedSeen: 'قراءة التنبيهات', createRequest: 'طلب درس', assignRequest: 'إسناد طلب', setRequestStatus: 'حالة طلب', addRequestNote: 'ملاحظة', placeRequest: 'إدماج طلب', logFollowUp: 'متابعة', requestDetails: 'طلب تفاصيل', spotDecision: 'اعتماد فوري', evCreate: 'مناسبة جديدة', evMark: 'تسجيل في مناسبة', evNew: 'شخص جديد في مناسبة', evGuests: 'عدد الضيوف' };
   async function openSync() {
     let info, st;
     try { info = await rpc('info'); st = await rpc('status'); } catch (e) { return; }
@@ -502,6 +506,7 @@ const itipO = (t) => '<span class="itipo"><span role="button" tabindex="0" aria-
     $('#offRead').onclick = receive;
   }
   async function sendMine() {
+    markUsed();
     try {
       const b = await rpc('makeBundle');
       show(`<button class="x" id="offX">×</button><h2>إرسال تحييناتك</h2><p>اختر طريقة الإرسال:</p>${WAYS}
@@ -526,7 +531,7 @@ const itipO = (t) => '<span class="itipo"><span role="button" tabindex="0" aria-
         ${classes.map((c) => `<tr style="border-top:1px solid #e2e8f0"><td style="padding:6px">${esc(c.label)}${c.branch ? '<br><small style="color:#64748b">' + esc(c.branch) + '</small>' : ''}</td><td style="text-align:center">${small(c.members)}</td><td style="text-align:center">${pct(c.att)}</td><td style="text-align:center;color:#64748b">${pct(c.attPrev)}</td><td style="text-align:center">${pct(c.pub)}</td><td style="text-align:center">${pct(c.declared)}</td><td style="text-align:center">${pct(c.paid)}</td></tr>`).join('')}</table></div>
         ${p.councils && p.councils.length ? '<p>مجالس الذكر (30 يوماً): ' + p.councils.map((m) => esc(m.branch) + ' ' + pct(m.done)).join(' — ') + '</p>' : ''}
         <p style="font-size:11.5px;color:#64748b">يُحدَّث الملخص مع كل أخذ للتحيينات.</p>` : ''}
-      ${d.grants.length ? '<h2 style="font-size:14px;margin-top:14px">تفاصيل على هاتفك الآن</h2><ul>' + d.grants.map((g) => '<li>' + KIND[g.kind] + esc(g.kind === 'class' ? labelOf(classes, g.ref) : g.kind === 'area' ? '' : g.kind === 'course' ? courseName(d, g.ref) : g.ref) + (g.members !== null && g.members !== undefined ? ' (' + g.members + ' عضواً)' : '') + ' — تُمحى تلقائياً يوم ' + dayOf(g.until) + (g.kind === 'pub' ? '<br><small>سجّل الحضور من «الدرس العام» في قسم البرامج.</small>' : '') + (g.kind !== 'pub' && g.kind !== 'area' && g.people && g.people.length ? '<details><summary style="cursor:pointer;color:#1e382b;font-weight:800">عرض الأسماء</summary><ul style="margin:4px 0">' + g.people.map((x) => '<li>' + esc(x.name) + (x.level ? ' — م' + esc(x.level) : '') + (x.city ? ' — ' + esc(x.city) : '') + (x.phone ? ' — <a dir="ltr" href="tel:' + esc(x.phone) + '">' + esc(x.phone) + '</a>' : '') + '</li>').join('') + '</ul></details>' : '') + '</li>').join('') + '</ul>' : ''}
+      ${d.grants.length ? '<h2 style="font-size:14px;margin-top:14px">تفاصيل على هاتفك الآن</h2><ul>' + d.grants.map((g) => '<li>' + KIND[g.kind] + esc(g.kind === 'class' ? labelOf(classes, g.ref) : g.kind === 'area' ? '' : g.kind === 'course' ? courseName(d, g.ref) : g.ref) + (g.members !== null && g.members !== undefined ? ' (' + g.members + ' عضواً)' : '') + ' — تُمحى تلقائياً يوم ' + dayOf(g.until) + (g.kind === 'pub' ? '<br><small>سجّل الحضور من «الدرس العام» في قسم البرامج.</small>' : '') + (g.kind !== 'pub' && g.kind !== 'area' && g.people && g.people.length ? '<details><summary style="cursor:pointer;color:var(--hdr,#1e382b);font-weight:800">عرض الأسماء</summary><ul style="margin:4px 0">' + g.people.map((x) => '<li>' + esc(x.name) + (x.level ? ' — م' + esc(x.level) : '') + (x.city ? ' — ' + esc(x.city) : '') + (x.phone ? ' — <a dir="ltr" href="tel:' + esc(x.phone) + '">' + esc(x.phone) + '</a>' : '') + '</li>').join('') + '</ul></details>' : '') + '</li>').join('') + '</ul>' : ''}
       ${d.asked.length ? '<div class="note">طلبات تُرسل مع التحيينات القادمة: ' + d.asked.map((a) => KIND[a.kind] + esc(a.kind === 'class' ? labelOf(classes, a.ref) : a.kind === 'course' ? courseName(d, a.ref) : a.ref)).join('، ') + '</div>' : ''}
       ${d.canCourse ? `<h2 style="font-size:14px;margin-top:14px">طلب قائمة أعضاء درس</h2><p>ابحث باسم المدرس أو الكتاب أو المقر، ثم اختر الدرس. تصل القائمة مع أخذ التحيينات، وتبقى على هاتفك المدة التي تختارها.</p>${daysPicker('offDaysC')}
         ${d.courseDir.length ? `<input id="offCourseQ" placeholder="ابحث: مدرس، كتاب، مقر، يوم…" autocomplete="off"><div id="offCourseList" style="max-height:300px;overflow:auto;margin-top:8px"></div>`
@@ -565,11 +570,11 @@ const itipO = (t) => '<span class="itipo"><span role="button" tabindex="0" aria-
   }
   // how long the details stay on the phone: 7, 14 or 30 days (v1.15)
   function daysPicker(id) {
-    return `<div class="offDays" id="${id}" data-v="14" style="display:flex;gap:6px;align-items:center;margin:8px 0;font-size:13px;font-weight:700"><span>المدة:</span>${[7, 14, 30].map((n) => '<button type="button" data-d="' + n + '" style="flex:1;padding:8px 0;border-radius:12px;border:1px solid ' + (n === 14 ? '#1e382b;background:#1e382b;color:#fff' : '#cbd5e1;background:#fff;color:#334155') + ';font:800 13px Tajawal,sans-serif;cursor:pointer">' + n + ' يوماً</button>').join('')}</div>`;
+    return `<div class="offDays" id="${id}" data-v="14" style="display:flex;gap:6px;align-items:center;margin:8px 0;font-size:13px;font-weight:700"><span>المدة:</span>${[7, 14, 30].map((n) => '<button type="button" data-d="' + n + '" style="flex:1;padding:8px 0;border-radius:12px;border:1px solid ' + (n === 14 ? 'var(--hdr,#1e382b);background:var(--hdr,#1e382b);color:#fff' : '#cbd5e1;background:#fff;color:#334155') + ';font:800 13px Tajawal,sans-serif;cursor:pointer">' + n + ' يوماً</button>').join('')}</div>`;
   }
   function bindDays(root) {
     (root || document).querySelectorAll('.offDays').forEach((box) => box.querySelectorAll('button[data-d]').forEach((b) => {
-      b.onclick = () => { box.dataset.v = b.dataset.d; box.querySelectorAll('button[data-d]').forEach((x) => { const on = x === b; x.style.background = on ? '#1e382b' : '#fff'; x.style.color = on ? '#fff' : '#334155'; x.style.borderColor = on ? '#1e382b' : '#cbd5e1'; }); };
+      b.onclick = () => { box.dataset.v = b.dataset.d; box.querySelectorAll('button[data-d]').forEach((x) => { const on = x === b; x.style.background = on ? 'var(--hdr,#1e382b)' : '#fff'; x.style.color = on ? '#fff' : '#334155'; x.style.borderColor = on ? 'var(--hdr,#1e382b)' : '#cbd5e1'; }); };
     }));
   }
   function daysOf(id) { const b = document.getElementById(id); return b ? Number(b.dataset.v) || 14 : 14; }
@@ -603,7 +608,7 @@ const itipO = (t) => '<span class="itipo"><span role="button" tabindex="0" aria-
       if (n) return;
       card.innerHTML = '<b>لا أحد على هاتفك بعد.</b><br>اختر صفاً من القائمة أعلاه، ثم اطلب بياناته من المحطة.';
     } else if (held) {
-      card.innerHTML = '<b>' + esc(label) + '</b> على هاتفك حتى ' + dayOf(held.until) + ' (' + n + ' فرداً)، ثم تُمحى تلقائياً.' + (asked ? '<br>تمديد مطلوب لـ ' + asked.days + ' يوماً: يصل مع المزامنة القادمة.' : '<br><button type="button" id="offA4More" style="margin-top:6px;border:0;background:none;color:#1e382b;font:800 13px Tajawal,sans-serif;text-decoration:underline;cursor:pointer">تمديد المدة</button>');
+      card.innerHTML = '<b>' + esc(label) + '</b> على هاتفك حتى ' + dayOf(held.until) + ' (' + n + ' فرداً)، ثم تُمحى تلقائياً.' + (asked ? '<br>تمديد مطلوب لـ ' + asked.days + ' يوماً: يصل مع المزامنة القادمة.' : '<br><button type="button" id="offA4More" style="margin-top:6px;border:0;background:none;color:var(--hdr,#1e382b);font:800 13px Tajawal,sans-serif;text-decoration:underline;cursor:pointer">تمديد المدة</button>');
       a4Place(card, box);
       const more = document.getElementById('offA4More');
       if (more) more.onclick = () => { card.innerHTML = '<b>تمديد ' + esc(label) + '</b>' + daysPicker('offA4Days') + '<button type="button" class="offA4Go" id="offA4Go">طلب التمديد</button>'; a4Bind(card, key); };
@@ -626,7 +631,7 @@ const itipO = (t) => '<span class="itipo"><span role="button" tabindex="0" aria-
     card.style.marginTop = '10px'; at.parentNode.insertBefore(card, at);
   }
   function a4Bind(card, key) {
-    card.querySelectorAll('.offA4Go').forEach((b) => { b.style.cssText = 'display:block;width:100%;margin-top:8px;padding:11px;border:0;border-radius:14px;background:#1e382b;color:#fff;font:800 14px Tajawal,sans-serif;cursor:pointer'; });
+    card.querySelectorAll('.offA4Go').forEach((b) => { b.style.cssText = 'display:block;width:100%;margin-top:8px;padding:11px;border:0;border-radius:14px;background:var(--hdr,#1e382b);color:#fff;font:800 14px Tajawal,sans-serif;cursor:pointer'; });
     bindDays(card);
     const go = document.getElementById('offA4Go');
     if (go) go.onclick = async () => {
@@ -737,6 +742,7 @@ const itipO = (t) => '<span class="itipo"><span role="button" tabindex="0" aria-
   // v1.26.0: ONE «استلام» screen. The phone reads the code and knows by itself whether it is someone's updates to carry
   // (collect) or a reply for me (apply): nobody has to choose between two almost identical buttons.
   function receive() {
+    markUsed();
     show(`<button class="x" id="offX">×</button><h2>استلام</h2><p>وجّه الكاميرا نحو الرمز الظاهر على الهاتف الآخر. إن أرسله لك من بعيد، اختر «استلام عن بعد».</p><div id="offScan"></div>
       <div id="offErr" class="err" style="display:none"></div><div class="row"><button class="ob l" id="offFile">قراءة ملف</button><button class="ob l" id="offNetRx">استلام عن بعد</button></div>${teamListHtml()}`);
     $('#offX').onclick = close;
@@ -951,7 +957,7 @@ const itipO = (t) => '<span class="itipo"><span role="button" tabindex="0" aria-
         <label>ابحث في قائمتك: الاسم أو الهاتف</label><input id="evQ" autocomplete="off" value="${esc(q)}"><div id="evHits"></div>` : (L.open ? '' : itipO('مرّ أكثر من 30 يوماً على المناسبة: لا تُعدَّل.'))}
       <div id="offErr" class="err" style="display:none"></div><div id="evMsg" class="note" style="display:none"></div>
       <h2 style="font-size:14px;margin-top:14px">المسجّلون من قائمتك (${L.marks.length})</h2><div id="evMarked"></div>
-      ${L.canNew && L.open ? `<details style="margin-top:12px"><summary style="cursor:pointer;font-weight:800;color:#1e382b">شخص غير موجود في قائمتك: إضافته بالاسم والهاتف</summary>
+      ${L.canNew && L.open ? `<details style="margin-top:12px"><summary style="cursor:pointer;font-weight:800;color:var(--hdr,#1e382b)">شخص غير موجود في قائمتك: إضافته بالاسم والهاتف</summary>
         <label>الاسم واللقب</label><input id="evNName" maxlength="80"><label>الهاتف</label><input id="evNPhone" dir="ltr" inputmode="tel" maxlength="20">
         <label>الصنف</label><select id="evNCat"><option>رجال</option><option>نساء</option></select>
         ${L.mawlid ? '<label>المشاركة</label><select id="evNMark"><option value="present">حضر فقط</option><option value="part">شارك في التحضير</option></select>' + taskBox('evN') : '<label>المشاركة</label><select id="evNMark"><option value="present">حاضر</option><option value="part">شارك في النشاط</option></select>'}
@@ -1197,7 +1203,7 @@ const itipO = (t) => '<span class="itipo"><span role="button" tabindex="0" aria-
   function roundText(a) {
     const few = (l) => l.slice(0, 3).join('، ') + (l.length > 3 ? '…' : '');
     if (a.kind === 'collect') return { t: 'استلم تحيينات فريقك', s: 'بقي ' + a.people.length + ': ' + few(a.people), b: 'استلام' };
-    if (a.kind === 'give') return { t: 'حان وقت إرسال التحيينات 🕊️', s: a.approvals ? 'لديك ' + a.approvals + ' طلبات تنتظر موافقة الإدارة.' : '', b: 'إرسال' };   // v1.46.2: the title alone
+    if (a.kind === 'give') return { t: 'حان وقت إرسال التحيينات', s: a.approvals ? 'لديك ' + a.approvals + ' طلبات تنتظر موافقة الإدارة.' : '', b: 'إرسال' };   // v1.46.2: the title alone
     if (a.kind === 'station') return { t: 'موعد المحطة', s: (a.carrying ? 'معك تحيينات ' + a.carrying + ' من فريقك. ' : '') + 'أرِ المحطة رمزك، ثم امسح رمزها.', b: 'إرسال' };
     if (a.kind === 'handBack') return { t: 'أرسل الردود إلى فريقك', s: few(a.people) + ' — عن بعد أو وجهاً لوجه.', b: 'تسليم' };
     return null;
@@ -1208,14 +1214,66 @@ const itipO = (t) => '<span class="itipo"><span role="button" tabindex="0" aria-
     if (a.kind === 'handBack') return openCarried();
     return openSync();
   }
-  function roundReminders(sp) {
+  // v1.49.1: two reminders a week, Thursday and Sunday at 21:00, the same for everyone. The Android shell rings one only if
+  // nothing was done on the phone since the one before (no update, attendance, entry, request or exchange): it says nothing else.
+  // v1.49.2: three texts, shown in turn (the shell keeps the count); and the morning after one of his lessons, one more
+  // reminder if no attendance was entered for it (WaslSetCourses, called by the page with his lessons; markDone below).
+  const QUIET_TEXT = 'تذكير: هل عندك متابعة تحتاج لتحيينها؟ 🪻|تذكير: دقيقة من وقتك للمتابعة 🪻|تذكير بالقيام بالمتابعة 🪻';
+  const QUIET_REM = ['4,21,0,' + QUIET_TEXT, '0,21,0,' + QUIET_TEXT].join('\n');
+  // his own lessons: [code, weekday]
+  let BASE_CRS = [];
+  function pushCourses() {
     try {
-      if (!(window.WaslNative && WaslNative.setReminders)) return;
-      const txt = SyncPlan.reminders(sp.plan).map((r) => [r.wd, r.h, r.m, String(r.text).replace(/[\r\n]+/g, ' ')].join(',')).join('\n');
-      if (localStorage.getItem('waslRoundRem') === txt) return;
-      WaslNative.setReminders(txt); localStorage.setItem('waslRoundRem', txt);
-    } catch (e) { /* the card is still there */ }
+      if (!(window.WaslNative && WaslNative.setCourses)) return;
+      const have = {}, txt = BASE_CRS.filter((c) => !have[c[0]] && (have[c[0]] = 1)).map((c) => c[0] + ',' + c[1]).join('\n');
+      if (localStorage.getItem('waslRoundCrs') === txt) return;
+      WaslNative.setCourses(txt); localStorage.setItem('waslRoundCrs', txt);
+    } catch (e) { /* none */ }
   }
+  window.WaslSetCourses = function (list) { BASE_CRS = list || []; pushCourses(); };
+  // v1.50.0: the dated reminders of an A2 (each rings at 9:00 on its day, in the Android shell). The page gives what is recorded
+  // (resp.a2 of actInit); what is left is listed here and sent again after every save, so a done one disappears. One a day at most.
+  const A2_TEXT = { hand: 'تذكير: لا تنسَ تسليم المساهمة إلى مسؤولك 🪻', act: 'تذكير: هل سجّلتَ حضور نشاط الصف؟ 🪻', collect: 'تذكير: تابع جمع المساهمة هذا الشهر 🪻', pub: 'تذكير: دقيقة لتسجيل غياب أعضاء صفك في الدرس العام 🪻' };
+  function a2Tasks(a, t) {
+    const L = [];
+    if (!a || !(a.l7 > 0)) return L;
+    const dd = (iso, n) => { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+    const add = (k, d, txt) => { if (d >= t && !L.some((x) => x[1] === d)) L.push([k, d, txt]); };   // the first added wins a day
+    const cm = t.slice(0, 7), nx = new Date(cm + '-01T12:00:00'); nx.setMonth(nx.getMonth() + 1);
+    const nm = nx.getFullYear() + '-' + String(nx.getMonth() + 1).padStart(2, '0');
+    const done = a.hand || {};
+    // the contributions of the month before are handed over: the 2nd and the 5th, until he confirms
+    if (!done.prev) { add('hand', cm + '-02', A2_TEXT.hand); add('hand', cm + '-05', A2_TEXT.hand); }
+    add('hand', nm + '-02', A2_TEXT.hand); add('hand', nm + '-05', A2_TEXT.hand);
+    // the class activity: the morning after its day, while that month has no roll-call
+    [[cm, a.day && a.day.cur], [nm, a.day && a.day.next]].forEach((x) => { if (x[1] && x[1].date && (a.actMonths || []).indexOf(x[0]) === -1) add('act', dd(x[1].date, 1), A2_TEXT.act); });
+    // collecting: the 15th and the 25th of the month while someone is not marked; the 15th of the next one
+    if (a.unmarked > 0) { add('collect', cm + '-15', A2_TEXT.collect); add('collect', cm + '-25', A2_TEXT.collect); }
+    add('collect', nm + '-15', A2_TEXT.collect);
+    // the public lesson: Monday morning, for the week before, while it is not recorded
+    const wd = new Date(t + 'T12:00:00').getDay();
+    let m = dd(t, (8 - wd) % 7);   // the Monday on or after today
+    for (let k = 0; k < 3; k++, m = dd(m, 7)) if ((a.pubWeeks || []).indexOf(dd(m, -7)) === -1) add('pub', m, A2_TEXT.pub);
+    return L.sort((x, y) => (x[1] < y[1] ? -1 : 1));
+  }
+  window.WaslA2Tasks = a2Tasks;
+  window.WaslSetA2Plan = function (a) {
+    try {
+      if (!(window.WaslNative && WaslNative.setTasks)) return;
+      const n = new Date(), t = n.getFullYear() + '-' + String(n.getMonth() + 1).padStart(2, '0') + '-' + String(n.getDate()).padStart(2, '0');
+      const txt = a2Tasks(a, t).map((x) => x[0] + '|' + x[1] + '|' + x[2]).join('\n');
+      if ((localStorage.getItem('waslA2Tasks') || '') === txt) return;
+      WaslNative.setTasks(txt); localStorage.setItem('waslA2Tasks', txt);
+    } catch (e) { /* none */ }
+  };
+  function markDone(code, iso) { try { if (window.WaslNative && WaslNative.markDone) WaslNative.markDone(String(code), String(iso)); } catch (e) { /* none */ } }
+  function quietReminders() {
+    try {
+      if (!(window.WaslNative && WaslNative.setReminders) || localStorage.getItem('waslRoundRem') === QUIET_REM) return;
+      WaslNative.setReminders(QUIET_REM); localStorage.setItem('waslRoundRem', QUIET_REM);
+    } catch (e) { /* none */ }
+  }
+  function markUsed() { try { if (window.WaslNative && WaslNative.markUsed) WaslNative.markUsed(); } catch (e) { /* none */ } }
   async function freshBanner() {
     let st, d; try { st = await rpc('status'); d = await rpc('details'); } catch (e) { return; }
     const main = document.querySelector('#appShell main');
@@ -1227,9 +1285,9 @@ const itipO = (t) => '<span class="itipo"><span role="button" tabindex="0" aria-
     window.WaslFresh = { days, last: st.lastSync };
     let el = $('#offFresh');
     if (!el) { el = document.createElement('button'); el.id = 'offFresh'; el.type = 'button'; main.insertBefore(el, main.firstChild); }
+    quietReminders();
     const R = await roundNow();
     if (R) {   // v1.46.0: the round: one action, or nothing at all
-      roundReminders(R.sp);
       const a = R.a, tx = roundText(a);
       el.classList.toggle('round', !!tx);
       el.classList.toggle('off', !tx);
@@ -1262,7 +1320,7 @@ const itipO = (t) => '<span class="itipo"><span role="button" tabindex="0" aria-
       if (waitAppr) lines.push('<span style="color:#991b1b">لديك ' + appr + ' طلبات تنتظر موافقة الإدارة: أرسل تحييناتك.</span>');
       el.innerHTML = lines.join('<br>') + '<span id="offFreshBoard"></span>';
       el.classList.toggle('off', !lines.length);
-      boardData().then((B) => { const sp = $('#offFreshBoard'); if (sp && B && B.todo.length) { sp.innerHTML = (lines.length ? '<br>' : '') + '<span style="color:#92400e">📋 حان استلام تحيينات ' + B.todo.length + ' من فريقك</span>'; el.classList.remove('off'); } }).catch(() => {});
+      boardData().then((B) => { const sp = $('#offFreshBoard'); if (sp && B && B.todo.length) { sp.innerHTML = (lines.length ? '<br>' : '') + '<span style="color:#92400e">📋 حان وقت استلام تحيينات ' + B.todo.length + ' ممن تتابعهم</span>'; el.classList.remove('off'); } }).catch(() => {});
     }
     const blur = days >= FRESH_BLUR;
     document.body.classList.toggle('offBlur', blur);
@@ -1276,7 +1334,7 @@ const itipO = (t) => '<span class="itipo"><span role="button" tabindex="0" aria-
   window.WaslFreshBanner = freshBanner;
 
   // ---------------------------------------------------------------- v1.18.3: the account sheet (tap the icon next to the name)
-  const APP_VERSION = '1.47.0-202612041033';
+  const APP_VERSION = '1.51.7-202612231719';
   const FB_EVERY = 14 * 86400e3;   // the question comes back every 2 weeks
   const fbKey = () => 'fbLast:' + String((typeof AppState !== 'undefined' && AppState.currentUser && AppState.currentUser.email) || '').toLowerCase();
   const fbDue = () => { const t = Number(localStorage.getItem(fbKey()) || 0); return Date.now() - t >= FB_EVERY; };
@@ -1297,6 +1355,7 @@ const itipO = (t) => '<span class="itipo"><span role="button" tabindex="0" aria-
   }
   // the bubble: the question, 👍 / 👎, then «what could be better» with a round send button (like WhatsApp)
   function openFeedback() {
+    if (G) return;   // a guide is running: the question waits for the next time
     let old = document.getElementById('offFb'); if (old) old.remove();
     const box = document.createElement('div'); box.id = 'offFb';
     box.style.cssText = 'position:fixed;top:72px;right:12px;left:12px;max-width:420px;margin:0 auto;z-index:300;background:#fff;border:1px solid #e2e8f0;border-radius:20px;box-shadow:0 12px 32px rgba(0,0,0,.18);padding:14px;font-family:Tajawal,sans-serif;direction:rtl';
@@ -1357,10 +1416,12 @@ const itipO = (t) => '<span class="itipo"><span role="button" tabindex="0" aria-
         <div id="offSiteVer" style="margin-top:4px;color:#64748b">التحقق من وجود تحديث…</div>
       </div>
       <button class="ob l" id="offPin2">🔑 تغيير الرمز السري</button>
+      <button class="ob l" id="offGuide">❓ دليل الاستخدام</button>
       <button class="ob l" id="offFbAny">💬 مقترحات لتحسين عمل التطبيقة${fbDue() ? ' <span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#dc2626;vertical-align:middle"></span>' : ''}</button>
       <button class="ob l" id="offOut" style="color:#b91c1c;border-color:#fecaca;background:#fff5f5">⎋ تسجيل الخروج</button>`);
     $('#offX').onclick = close;
     $('#offPin2').onclick = () => changeSecret(false);
+    $('#offGuide').onclick = () => guideList();
     $('#offFbAny').onclick = () => { close(); openFeedback(); };
     $('#offOut').onclick = () => { close(); if (typeof handleLogout === 'function') handleLogout(); };
     siteVersion();
@@ -1631,9 +1692,9 @@ const itipO = (t) => '<span class="itipo"><span role="button" tabindex="0" aria-
       h += A4 ? '<details style="margin-top:12px"><summary style="cursor:pointer;font-size:15px;font-weight:800">كل الصفوف (' + w.act.classes.filter((c) => !c.out).length + ')</summary>' : '<h2 style="font-size:15px;margin-top:12px">البرامج — ' + esc(w.act.month) + '</h2>';
       w.act.classes.forEach((c) => {
         const items = [];
-        if (!c.out) items.push(li('درس الصف: ' + (c.lastRoll ? 'آخر حضور ' + sinceTxt(c.sinceDays) : 'لا حضور مسجّل'), false));
+        if (!c.out) items.push(li('نشاط الصف والدرس العام: ' + (c.lastRoll ? 'آخر تسجيل ' + sinceTxt(c.sinceDays) : 'لا تسجيل'), false));
         items.push(li('المساهمة الشهرية: ' + (c.paidPct === null ? 'لا أعضاء في المستوى 7' : c.paidPct + '٪ دفعوا'), false));
-        if (c.l7Att !== null && c.l7Att !== undefined) items.push(li('حضور أعضاء المستوى 7 (30 يوماً): ' + c.l7Att + '٪', false));
+        if (c.l7Att !== null && c.l7Att !== undefined) items.push(li('حضور أعضاء المستوى 7 في الدرس العام (30 يوماً): ' + c.l7Att + '٪', false));
         if (c.absent3 && c.absent3.length) items.push(li('غابوا ' + w.act.limits.ABSENT_LIMIT + ' مرات أو أكثر هذا الشهر: ' + c.absent3.map((x) => esc(x.name) + ' (' + x.n + ')').join('، '), true));
         if (c.notPaid.length) items.push('<li><details><summary style="cursor:pointer;font-weight:700">لم يدفعوا هذا الشهر</summary><ul style="margin:2px 0;padding-right:16px">' + c.notPaid.map((n) => '<li>' + esc(n) + '</li>').join('') + '</ul></details></li>');
         if (c.level7.length) items.push('<li><details><summary style="cursor:pointer;font-weight:700">أعضاء المستوى 7</summary><ul style="margin:2px 0;padding-right:16px">' + c.level7.map((n) => '<li>' + esc(n) + '</li>').join('') + '</ul></details></li>');
@@ -1675,9 +1736,9 @@ const itipO = (t) => '<span class="itipo"><span role="button" tabindex="0" aria-
       + tile(stale.length + ' / ' + cls.length, 'صفوف بلا درس منذ ' + L.STALE_DAYS + ' يوماً', stale.length > 0) + '</div>';
     // what needs attention
     const items = [];
-    stale.forEach((c) => items.push(li(esc(c.label) + ': ' + (c.lastRoll ? 'لا درس صف منذ ' + c.sinceDays + ' يوماً' : 'لا حضور مسجّل لدرس الصف'), false)));
+    stale.forEach((c) => items.push(li(esc(c.label) + ': ' + (c.lastRoll ? 'لا نشاط صف منذ ' + c.sinceDays + ' يوماً' : 'لا تسجيل لنشاط الصف'), false)));
     cls.forEach((c) => (c.absent3 || []).forEach((x) => items.push(li(esc(x.name) + ' — ' + esc(c.label) + ': غاب ' + x.n + ' مرات هذا الشهر', true))));
-    cls.filter((c) => c.payLate).forEach((c) => items.push(li(esc(c.label) + ': ' + c.paidPct + '٪ فقط دفعوا المساهمة', false)));
+    cls.filter((c) => c.payLate).forEach((c) => items.push(li(esc(c.label) + ': لم يسلّم مساهمة الشهر الماضي بعد', false)));
     h += '<h2 style="font-size:15px;margin-top:10px">يحتاج انتباهك</h2>' + (items.length ? '<ul style="margin:4px 0;padding-right:16px;font-size:13px">' + items.join('') + '</ul>' : '<div class="note">لا شيء الآن.</div>');
     // v1.21.1: growth and contributions
     const G = a.growth;
@@ -1688,10 +1749,10 @@ const itipO = (t) => '<span class="itipo"><span role="button" tabindex="0" aria-
       h += fold('قريبون من المستوى 7', G.close, (x) => esc(x.name) + ' — ' + esc(x.cls) + ' — <b>' + x.att + '٪</b>',
         'لا أحد الآن.', false) + '<div style="font-size:11.5px;color:#64748b">أعضاء المستوى 6 الذين حضروا ' + GL.CLOSE_PCT + '٪ أو أكثر من دروسهم في ' + GL.CLOSE_DAYS + ' يوماً.</div>';
       h += fold('يتراجع حضورهم', G.fading, (x) => esc(x.name) + ' — ' + esc(x.cls) + ' — <span style="color:#b91c1c;font-weight:700">' + x.before + '٪ ← ' + x.now + '٪</span>',
-        'لا أحد الآن.', false) + '<div style="font-size:11.5px;color:#64748b">أعضاء المستوى 7: حضورهم في درس الصف آخر 30 يوماً أقل بـ' + GL.FADE_DROP + ' نقطة أو أكثر من الأشهر الثلاثة قبلها.</div>';
+        'لا أحد الآن.', false) + '<div style="font-size:11.5px;color:#64748b">أعضاء المستوى 7: حضورهم في الدرس العام آخر 30 يوماً أقل بـ' + GL.FADE_DROP + ' نقطة أو أكثر من الأشهر الثلاثة قبلها.</div>';
       const C = G.contrib, mx = 100;
       h += '<details style="margin-top:10px"><summary style="cursor:pointer;font-size:15px;font-weight:800">المساهمة الشهرية (المستوى 7)</summary><div style="display:flex;gap:6px;align-items:flex-end;height:90px;margin:6px 0">'
-        + C.trend.map((t) => '<div style="flex:1;text-align:center;font-size:10.5px"><div style="font-weight:800">' + (t.pct === null ? '—' : t.pct + '٪') + '</div><div style="height:' + Math.max(2, Math.round(55 * (t.pct || 0) / mx)) + 'px;background:#1e382b;border-radius:4px 4px 0 0"></div><div style="color:#64748b">' + esc(t.month.slice(5)) + '</div></div>').join('') + '</div>'
+        + C.trend.map((t) => '<div style="flex:1;text-align:center;font-size:10.5px"><div style="font-weight:800">' + (t.pct === null ? '—' : t.pct + '٪') + '</div><div style="height:' + Math.max(2, Math.round(55 * (t.pct || 0) / mx)) + 'px;background:var(--hdr,#1e382b);border-radius:4px 4px 0 0"></div><div style="color:#64748b">' + esc(t.month.slice(5)) + '</div></div>').join('') + '</div>'
         + '<ul style="margin:4px 0;padding-right:16px;font-size:13px">' + li('أعلنوا مساهمة: ' + (C.promisedPct === null ? '—' : C.promisedPct + '٪') + ' من أعضاء المستوى 7') + li('المدفوع هذا الشهر من المبلغ المعلن: ' + (C.paidOfPromised === null ? '—' : C.paidOfPromised + '٪')) + '</ul>'
         + fold('أعلنوا ولم يدفعوا منذ 3 أشهر', C.unpaid3, (x) => esc(x.name) + ' — ' + esc(x.cls), 'لا أحد.', false) + '</details>';
     }
@@ -1817,7 +1878,7 @@ const itipO = (t) => '<span class="itipo"><span role="button" tabindex="0" aria-
     bar.innerHTML = st.admin
       ? '<span><b>' + esc(st.name) + '</b>: كل الصلاحيات على كل البيانات</span><small>كل تعديل يُحفظ في المحطة مباشرة، ويصل الهواتف مع مزامنتها القادمة.</small><button type="button" id="offAsEnd">إنهاء</button>'
       : '<span>على المحطة، باسم <b>' + esc(st.name) + '</b> <small dir="ltr">' + esc(st.email) + '</small></span><small>كل تعديل يُحفظ في المحطة مباشرة باسمه، ويصل هاتفه مع مزامنته القادمة.</small><button type="button" id="offAsEnd">إنهاء</button>';
-    if (st.admin) bar.style.background = '#1e382b';
+    if (st.admin) bar.style.background = 'var(--hdr,#1e382b)';
     document.body.insertBefore(bar, document.body.firstChild);
     $('#offAsEnd').onclick = () => { try { window.close(); } catch (e) { /* not opened by script */ } setTimeout(() => { location.href = '/'; }, 150); };
     if (typeof window.handleLogout === 'function' && !window.handleLogout.__offline) {
@@ -1828,6 +1889,202 @@ const itipO = (t) => '<span class="itipo"><span role="button" tabindex="0" aria-
     // signed in at once: the station is already unlocked with its passphrase
     const e = $('#loginEmailInput'), p = $('#loginPinInput');
     if (e && p && typeof submitEmailPinLogin === 'function') { e.value = st.email; p.value = 'station'; submitEmailPinLogin(); }
+  }
+
+  // ===== v1.50.1: guides par tâche — la carte montre le vrai bouton et attend le geste; «تخطي» à tout moment =====
+  const GUIDE_CSS = document.createElement('style');
+  GUIDE_CSS.textContent = `
+    .gdP{position:fixed;z-index:2147482000;background:rgba(15,23,42,.66)}
+    .gdR{position:fixed;z-index:2147482001;border:3px solid #f59e0b;border-radius:14px;pointer-events:none;box-shadow:0 0 0 4px rgba(245,158,11,.25);transition:all .18s}
+    .gdC{position:fixed;z-index:2147482002;left:12px;right:12px;max-width:420px;margin:0 auto;background:#fff;border-radius:20px;padding:14px 16px;box-shadow:0 12px 36px rgba(0,0,0,.35);direction:rtl;text-align:right;font-family:inherit}
+    .gdC .gdN{font-size:12px;color:#64748b;font-weight:800;float:left}
+    .gdC h3{margin:0 0 4px;font-size:15px;font-weight:800;color:var(--th-p,#0f6b52)}
+    .gdC p{margin:0 0 10px;font-size:14px;line-height:1.7;color:#1e293b}
+    .gdC .gdB{display:flex;gap:8px;align-items:center}
+    .gdC button{font-family:inherit;font-weight:800;font-size:14px;border-radius:12px;padding:9px 16px;cursor:pointer;border:1px solid #cbd5e1;background:#fff;color:#334155}
+    .gdC button.gdGo{background:var(--th-p,#0f6b52);border-color:var(--th-p,#0f6b52);color:#fff}
+    .gdC .gdHint{font-size:12px;color:#b45309;font-weight:800}
+    #offGuideOffer{position:fixed;z-index:120;left:12px;right:12px;top:76px;max-width:420px;margin:0 auto;background:#fff;border:1px solid #e2e8f0;border-radius:18px;padding:12px 14px;box-shadow:0 8px 24px rgba(0,0,0,.2);direction:rtl;text-align:right}
+    #offGuideOffer p{margin:0 0 8px;font-size:13.5px;font-weight:700;color:#1e293b}
+    #offGuideOffer button{font-family:inherit;font-weight:800;font-size:13px;border-radius:11px;padding:7px 14px;cursor:pointer;border:1px solid #cbd5e1;background:#fff;color:#334155;margin-inline-start:6px}
+    #offGuideOffer button.gdGo{background:var(--th-p,#0f6b52);border-color:var(--th-p,#0f6b52);color:#fff}`;
+  document.head.appendChild(GUIDE_CSS);
+  const vis = (e) => { if (!e) return false; const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden'; };
+  const gFind = (sel) => { try { return Array.from(document.querySelectorAll(sel)).find(vis) || null; } catch (e) { return null; } };
+  const hasOwnCourse = () => { try { return (AppState.courses || []).some((c) => c.isOwnCourse); } catch (e) { return false; } };
+  const ATT_FIRST = 'button[data-action="mc-open"][data-tab="att"]';
+  const attOpen = () => !!gFind('#lessonDateNav, #attDateInput, #saveAttendanceBtn');
+  const MY_COURSES = { t: '[onclick="openMyCourses()"]', x: 'متابعة دروسي', p: 'اضغط على «متابعة دروسي».', tap: true, skip: () => attOpen() || !!gFind(ATT_FIRST),
+    before: () => { if (!gFind('[onclick="openMyCourses()"]') && !gFind(ATT_FIRST) && !attOpen() && typeof switchView === 'function') switchView('viewDashboard'); } };
+  const courseOpen = () => !!gFind('#mcCourseBox');
+  const MY_COURSES2 = Object.assign({}, MY_COURSES, { skip: () => courseOpen() || !!gFind(ATT_FIRST) });
+  const OPEN_COURSE = { t: ATT_FIRST, x: 'اختر الدرس', p: 'اضغط «تسجيل الحضور» على الدرس الذي تريده. (تجد فيه كل ما يخصّ الدرس.)', tap: true, skip: courseOpen };
+  const WIZ = (form, sub) => [
+    { t: '#' + form + ' [data-wiz-next]', x: 'التالي', p: 'اضغط «التالي» لتنتقل إلى الصفحة الثانية.', tap: true, count: true, skip: () => !gFind('#' + form + ' [data-wiz-next]'), until: () => !gFind('#' + form + ' [data-wiz-next]') },   // a refused page (a required box empty) keeps the card here
+    { t: '#' + form + ' [data-wiz-submit]', x: 'حفظ', p: sub }
+  ];
+  const hasCreateCourse = () => !!document.querySelector('button[onclick*="openCreateCourseModal"]');
+  const GUIDES = [
+    { id: 'sync', icon: '🔄', title: 'كيف أحيّن هاتفي (المزامنة)', ok: () => true, steps: [
+      { t: '#offSyncBtn', x: 'المزامنة', p: 'هذا زر المزامنة. اضغط عليه الآن.', tap: true },
+      { t: '#offSend, #smSend', x: 'إرسال', p: 'لإرسال ما سجّلته: اضغط «إرسال» ثم اختر الطريقة (وجهاً لوجه أو عن بعد).' },
+      { t: '#offRead, #smRead', x: 'استلام', p: 'لأخذ ما وصلك من الإدارة: اضغط «استلام». عادةً: إرسال ثم استلام.' },
+      { t: null, x: 'انتهى', p: 'هكذا تحيّن هاتفك. يمكنك إعادة هذا الدليل من «حسابي».', end: () => { const x = document.querySelector('#offLayer #offX, #offLayer #smX'); if (x) x.click(); else close(); } } ] },
+    { id: 'pin', icon: '🔑', title: 'كيف أغيّر رمزي السري', ok: () => true, steps: [
+      { t: '#userAvatar', x: 'حسابي', p: 'اضغط على صورتك للدخول إلى حسابك.', tap: true },
+      { t: '#offPin2', x: 'تغيير الرمز', p: 'اضغط «تغيير الرمز السري».', tap: true },
+      { t: '#offOld', x: 'الرمز الحالي', p: 'اكتب هنا رمزك الحالي.' },
+      { t: '#offN1', x: 'الرمز الجديد', p: 'اكتب الرمز الجديد، ثم أعد كتابته في الحقل الذي تحته.' },
+      { t: '#offGo', x: 'حفظ', p: 'اضغط «حفظ». عند النجاح يظهر لك إشعار.' } ] },
+    { id: 'att', icon: '✅', title: 'كيف أسجّل الحضور', ok: hasOwnCourse, steps: [
+      MY_COURSES,
+      { t: ATT_FIRST, x: 'اختر الدرس', p: 'اضغط «الحضور» على الدرس الذي تريد تسجيله.', tap: true, skip: attOpen },
+      { t: '#lessonDateNav, #attDateInput', x: 'تاريخ الحصة', p: 'هذا تاريخ الحصة. السهمان ينقلانك بين حصص الدرس. غيّره فقط إن كنت تسجّل حصة سابقة.' },
+      { t: '#attendanceRosterBlock', x: 'الأسماء', p: 'الجميع حاضر في البداية. المس زر «حاضر» أمام من غاب ليصبح غائباً.' },
+      { t: '#saveAttendanceBtn', x: 'حفظ', p: 'عند الانتهاء اضغط «حفظ الحضور والغياب».' } ] },
+    { id: 'date', icon: '📅', title: 'كيف أختار تاريخ الدرس', ok: hasOwnCourse, steps: [
+      MY_COURSES,
+      { t: ATT_FIRST, x: 'اختر الدرس', p: 'اضغط «الحضور» على الدرس المطلوب.', tap: true, skip: attOpen },
+      { t: '#lessonDateNav, #attDateInput', on: '#lessonPrev, #lessonNext, #attDateInput', x: 'تاريخ الحصة', p: 'اضغط السهم → للحصة السابقة أو ← للحصة التالية. يتغيّر التاريخ وتتحدّث الأسماء.', tap: true, opt: true },
+      { t: '#attendanceRosterBlock', x: 'القائمة', p: 'تتحدّث قائمة الأسماء حسب الحصة التي اخترتها. إن لم تُعقد الحصة فهناك خيار لذلك أسفل التاريخ.' } ] },
+    { id: 'classday', icon: '🗓️', title: 'كيف أحدّد يوم نشاط الصف', ok: () => { try { return !!AppState.act && !!actViews().class; } catch (e) { return false; } }, steps: [
+      { t: '#actVTabClass', x: 'متابعة مجلس الصف', p: 'اضغط على «متابعة مجلس الصف».', tap: true, skip: () => !!gFind('#classMonthChips'),
+        before: () => { if (!gFind('#actVTabClass') && typeof setDept === 'function') setDept('act'); } },
+      { t: '[data-action="class-tab"][data-tab="att"]', x: 'نشاط الصف', p: 'اضغط على «نشاط الصف».', tap: true, skip: () => !!gFind('#classDaySum') },
+      { t: '#classDaySum', x: 'تحديد اليوم', p: 'مرة واحدة فقط: اضغط على «تحديد اليوم» لتختار اليوم الذي يُعقد فيه نشاط صفك.', tap: true, skip: () => !!gFind('#classDayInput') },
+      { t: '#classDayInput', x: 'اليوم', p: 'اختر تاريخ نشاط الصف. إن كان يُعقد في اليوم نفسه كل شهر فعلّم «يتكرر في اليوم نفسه كل شهر» تحته.' },
+      { t: '[data-action="class-day-save"]', x: 'حفظ اليوم', p: 'اضغط «حفظ اليوم». بعدها يصبح التسجيل أسهل كل شهر.', tap: true } ] },
+    { id: 'dept', icon: '↔️', title: 'كيف أنتقل بين «التعليم» و«الأنشطة»', ok: () => !!gFind('#deptTabs'), steps: [
+      { t: '#deptTabs', x: 'القسمان', p: 'عندك قسمان: «التعليم» لدروسك وطلابك، و«الأنشطة» لمتابعة الأنشطة.' },
+      { t: '#deptTabs button[aria-selected="false"]', x: 'الانتقال', p: 'اضغط على القسم الآخر لتنتقل إليه.', tap: true },
+      { t: '#deptTabs button[aria-selected="false"]', x: 'العودة', p: 'وللرجوع، اضغط على القسم الأول من جديد.', tap: true } ] },
+    { id: 'addstu', icon: '➕', title: 'كيف أضيف طالباً', ok: hasOwnCourse, steps: [
+      MY_COURSES2, OPEN_COURSE,
+      { t: '#mcTabBtnStu', x: 'الطلاب', p: 'اضغط على «الطلاب».', tap: true, skip: () => !!gFind('#mcTabStu') },
+      { t: '#mcTabStu button[onclick="openAddStudentForCurrentCourse()"]', x: 'طالب جديد', p: 'اضغط على «+ طالب».', tap: true },
+      { t: '#addStudentForm', x: 'بيانات الطالب', p: 'اكتب الاسم واللقب ورقم الهاتف، وأكمل الخانات التي عليها *.' }
+    ].concat(WIZ('addStudentForm', 'اضغط «حفظ وإضافة الطالب».')) },
+    { id: 'editstu', icon: '✏️', title: 'كيف أعدّل بيانات طالب', ok: hasOwnCourse, steps: [
+      MY_COURSES2, OPEN_COURSE,
+      { t: '#mcTabBtnAtt', x: 'الحضور', p: 'اضغط على «الحضور».', tap: true, skip: () => !!gFind('#attMgmtBtn') },
+      { t: '#attMgmtBtn', x: 'إدارة الطلاب', p: 'اضغط على القلم لتفتح إدارة الطلاب.', tap: true },
+      { t: '#attendanceStudentList > div', x: 'اختر الطالب', p: 'اضغط على اسم الطالب. (في هذا الوضع لا يتغيّر حضوره.)', tap: true },
+      { t: 'button[data-action="edit-student"]', x: 'تحيين المعطيات', p: 'اضغط «تحيين معطيات الطالب».', tap: true },
+      { t: '#editStudentForm', x: 'البيانات', p: 'عدّل ما تريد. الخانات التي عليها * مطلوبة.' }
+    ].concat(WIZ('editStudentForm', 'اضغط «حفظ» لتحفظ التعديل.')) },
+    { id: 'addcourse', icon: '📚', title: 'كيف أفتح درساً جديداً', ok: () => hasOwnCourse() || hasCreateCourse(), steps: [
+      { t: 'button[onclick*="openCreateCourseModal"]', x: 'فتح درس', p: 'اضغط على «+ فتح درس».', tap: true,
+        before: () => { if (!gFind('button[onclick*="openCreateCourseModal"]') && typeof switchView === 'function') switchView('viewDashboard'); } },
+      { t: '#createCourseForm', x: 'معطيات الدرس', p: 'اختر الصنف واليوم والتوقيت والمكان والكتاب المقرر. كل الخانات مطلوبة.' },
+      { t: '#submitCreateCourseBtn', x: 'حفظ', p: 'عند الانتهاء اضغط هذا الزر لتحفظ الدرس.' } ] },
+    { id: 'editcourse', icon: '🛠️', title: 'كيف أعدّل درساً', ok: hasOwnCourse, steps: [
+      MY_COURSES2, OPEN_COURSE,
+      { t: 'button[data-action="mc-edit-course"]', x: 'تعديل الدرس', p: 'اضغط على «تعديل» في أعلى شاشة الدرس.', tap: true },
+      { t: '#editCourseForm', x: 'معطيات الدرس', p: 'غيّر اليوم أو التوقيت أو المكان أو الكتاب أو حالة الدرس حسب الحاجة.' },
+      { t: '#editCourseForm button[type="submit"]', x: 'حفظ', p: 'اضغط «حفظ» لتثبّت التعديل.' } ] }
+  ];
+  let G = null;
+  const gSeen = () => { try { return JSON.parse(localStorage.getItem('waslGuideSeen') || '{}'); } catch (e) { return {}; } };
+  const gMark = (id) => { try { const s = gSeen(); s[id] = 1; localStorage.setItem('waslGuideSeen', JSON.stringify(s)); } catch (e) { /* none */ } };
+  function guideStop(done) {
+    if (!G) return;
+    const g = G; G = null;
+    cancelAnimationFrame(g.raf); clearInterval(g.poll);
+    window.removeEventListener('click', g.onTap, true); window.removeEventListener('change', g.onTap, true);
+    g.nodes.forEach((n) => n.remove());
+    if (done) gMark(g.def.id);
+    try { localStorage.setItem('waslGuideOffer', '1'); } catch (e) { /* none */ }   // finished or skipped: the first-launch offer never comes back
+  }
+  function guideStart(id) {
+    guideStop(false);
+    { const fb = document.getElementById('offFb'); if (fb) fb.remove(); const of = document.getElementById('offGuideOffer'); if (of) of.remove(); }
+    const def = GUIDES.find((x) => x.id === id); if (!def) return;
+    G = { def, i: -1, n: 0, counted: def.steps.map((x) => !!x.count || !(x.skip && x.skip())), total: 0, nodes: [], panels: [], ring: null, card: null, raf: 0, poll: 0, el: null, step: null, onTap: null };
+    const mk = (cls) => { const d = document.createElement('div'); d.className = cls; document.body.appendChild(d); G.nodes.push(d); return d; };
+    G.total = G.counted.filter(Boolean).length;
+    G.panels = [mk('gdP'), mk('gdP'), mk('gdP'), mk('gdP')]; G.ring = mk('gdR'); G.card = mk('gdC');
+    G.card.addEventListener('click', (e) => e.stopPropagation());
+    G.panels.forEach((p) => p.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); }));
+    const loop = () => { if (!G) return; guideLayout(); G.raf = requestAnimationFrame(loop); };
+    G.raf = requestAnimationFrame(loop);
+    guideNext();
+  }
+  function guideLayout() {
+    const W = window.innerWidth, H = window.innerHeight, e = G.el;
+    let r = null;
+    if (e && e.isConnected && vis(e)) { const b = e.getBoundingClientRect(); const pd = 6; r = { l: Math.max(0, b.left - pd), t: Math.max(0, b.top - pd), r: Math.min(W, b.right + pd), b: Math.min(H, b.bottom + pd) }; }
+    const P = G.panels;
+    if (!r) { P[0].style.cssText = 'left:0;top:0;width:' + W + 'px;height:' + H + 'px'; [1, 2, 3].forEach((k) => { P[k].style.cssText = 'display:none'; }); G.ring.style.display = 'none'; }
+    else {
+      P[0].style.cssText = 'left:0;top:0;width:' + W + 'px;height:' + r.t + 'px';
+      P[1].style.cssText = 'left:0;top:' + r.b + 'px;width:' + W + 'px;height:' + (H - r.b) + 'px';
+      P[2].style.cssText = 'left:0;top:' + r.t + 'px;width:' + r.l + 'px;height:' + (r.b - r.t) + 'px';
+      P[3].style.cssText = 'left:' + r.r + 'px;top:' + r.t + 'px;width:' + (W - r.r) + 'px;height:' + (r.b - r.t) + 'px';
+      G.ring.style.cssText = 'left:' + r.l + 'px;top:' + r.t + 'px;width:' + (r.r - r.l) + 'px;height:' + (r.b - r.t) + 'px';
+    }
+    const low = r && (r.t + r.b) / 2 > H * 0.5;
+    G.card.style.top = r ? (low ? '12px' : 'auto') : '30%'; G.card.style.bottom = r && !low ? '12px' : 'auto';
+  }
+  function guideNext() {
+    if (!G) return;
+    clearInterval(G.poll); window.removeEventListener('click', G.onTap, true); window.removeEventListener('change', G.onTap, true);
+    G.i++;
+    const L = G.def.steps;
+    while (G.i < L.length && L[G.i].skip && L[G.i].skip()) { if (G.counted[G.i]) G.total--; G.i++; }   // a step skipped later shrinks the count
+    if (G.i >= L.length) return guideStop(true);
+    const s = L[G.i]; G.step = s; G.el = null;
+    if (s.before) { try { s.before(); } catch (e) { /* none */ } }
+    const total = G.total, shown = ++G.n;
+    const last = G.i === L.length - 1;
+    const render = (found) => {
+      if (!G || G.step !== s) return;
+      const wait = s.tap || s.change;
+      G.card.innerHTML = '<span class="gdN" dir="ltr">' + shown + ' / ' + total + '</span><h3>' + s.x + '</h3><p>' + s.p + '</p>'
+        + (s.tap && found ? '<div class="gdHint" style="margin-bottom:8px">👆 ' + (s.opt ? 'جرّب الآن، أو اضغط «التالي»' : 'اضغط على الزر المضيء') + '</div>' : '')
+        + '<div class="gdB">' + (s.tap && found && !s.opt ? '' : '<button type="button" class="gdGo" id="gdNext">' + (last ? 'تمّ' : 'التالي') + '</button>') + '<button type="button" id="gdSkip">تخطي الدليل</button></div>';
+      const nx = G.card.querySelector('#gdNext'); if (nx) nx.onclick = () => { if (s.end) { try { s.end(); } catch (e) { /* none */ } } if (last) guideStop(true); else guideNext(); };
+      G.card.querySelector('#gdSkip').onclick = () => guideStop(false);
+      if (wait && found) {
+        G.onTap = (ev) => { if (!G || G.step !== s || !ev.target || !ev.target.closest) return; if (!ev.target.closest(s.on || s.t)) return; setTimeout(() => { if (G && G.step === s && (!s.until || s.until())) guideNext(); }, s.tap ? 500 : 250); };
+        window.addEventListener(s.tap ? 'click' : 'change', G.onTap, true);   // on window: runs before any document-level handler
+      }
+    };
+    if (!s.t) { render(false); return; }
+    let tries = 0;
+    const look = () => {
+      if (!G || G.step !== s) return true;
+      const e = gFind(s.t);
+      if (e) { G.el = e; try { e.scrollIntoView({ block: 'center' }); } catch (x) { /* none */ } render(true); return true; }
+      return false;
+    };
+    G.card.innerHTML = '<p>…</p>';
+    if (look()) return;
+    G.poll = setInterval(() => { if (look()) { clearInterval(G.poll); return; } if (++tries > 26) { clearInterval(G.poll); guideNext(); } }, 150);   // 4 s: the step is skipped when its button never appears
+  }
+  function guideList() {
+    const seen = gSeen();
+    show('<button class="x" id="offX">×</button><h2>دليل الاستخدام</h2><p>اختر ما تريد أن نريك إياه على شاشتك. يمكنك التوقّف في أي لحظة.</p>'
+      + GUIDES.filter((g) => g.ok()).map((g) => '<button class="ob l" data-g="' + g.id + '" style="text-align:right">' + g.icon + ' ' + g.title + (seen[g.id] ? ' <span style="color:#047857">✓</span>' : '') + '</button>').join(''));
+    $('#offX').onclick = close;
+    layer.querySelectorAll('[data-g]').forEach((b) => { b.onclick = () => { const id = b.dataset.g; close(); setTimeout(() => guideStart(id), 200); }; });
+  }
+  window.WaslGuide = { start: guideStart, stop: () => guideStop(false), list: guideList, guides: GUIDES };
+  // a single, quiet offer the first time (never in an automated browser, so the screens under test stay clear)
+  function guideOffer() {
+    try { if (navigator.webdriver || localStorage.getItem('waslGuideOffer') || Object.keys(gSeen()).length) return; } catch (e) { return; }
+    let n = 0;
+    const t = setInterval(() => {
+      if (++n > 200) return clearInterval(t);
+      const shell = document.getElementById('appShell');
+      if (!shell || shell.classList.contains('hidden') || layer || G || document.getElementById('offGuideOffer') || !(typeof AppState !== 'undefined' && AppState.currentUser)) return;
+      clearInterval(t);
+      const d = document.createElement('div'); d.id = 'offGuideOffer';
+      d.innerHTML = '<p>أول مرة هنا؟ هل تريد دليلاً قصيراً يريك كيف تحيّن هاتفك؟</p><button type="button" class="gdGo" id="gdYes">نعم، أرِني</button><button type="button" id="gdNo">لاحقاً</button>';
+      document.body.appendChild(d);
+      const end = () => { try { localStorage.setItem('waslGuideOffer', '1'); } catch (e) { /* none */ } d.remove(); };
+      d.querySelector('#gdYes').onclick = () => { end(); guideStart('sync'); };
+      d.querySelector('#gdNo').onclick = end;
+    }, 1500);
   }
 
   function startFailed(e) {
@@ -1855,6 +2112,7 @@ const itipO = (t) => '<span class="itipo"><span role="button" tabindex="0" aria-
     try { st = await rpc('status'); } catch (e) { return startFailed(e); }
     if (st.state !== 'enrolled') return onboarding(st);
     prepareLogin(st);
+    guideOffer();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();

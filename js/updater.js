@@ -8,7 +8,7 @@
  */
 (function () {
   'use strict';
-  const RELEASE_PUB = 'BHaW4pH2dClhn1JNRxVunxc7x5ygESIqFswYX0XBJn25SMUTx05ahmO2pxSmYL2DAwYhQ0PaK9oJCQ0b-vh3OXE';
+  const RELEASE_PUB = 'BEyl9IUtcV7H5kACiLQLFBqblAml5k17OBgmt2mMKL6YsrbxV_xI1RGNeX0C64QIoCSK93aZ0ZgLlCulUDWfUCs';
   const META = 'wasl-active', PREFIX = 'alasala-app-';
   const TYPES = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', json: 'application/json', svg: 'image/svg+xml', webmanifest: 'application/manifest+json', png: 'image/png', webp: 'image/webp', jpg: 'image/jpeg', woff2: 'font/woff2', txt: 'text/plain; charset=utf-8' };
   let appVersion = '';

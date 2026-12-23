@@ -23,7 +23,7 @@
   const MAX_RECENT_BUNDLES = 20;
   // v1.33.0: what a supervisor may read before the station answers: attendance and follow-up; v1.45.0: a member's level
   // (that field alone), and for the programs: the class roll-call, absence reasons and events attendance (never amounts)
-  const PREVIEW_ACTIONS = ['saveAttendance', 'markNoSession', 'logFollowUp', 'updateStudent', 'actClassAttSave', 'actClassAbsNote', 'planStart', 'evMark', 'evGuests'];
+  const PREVIEW_ACTIONS = ['saveAttendance', 'markNoSession', 'logFollowUp', 'updateStudent', 'actClassAttSave', 'actPubL7Save', 'actClassAbsNote', 'planStart', 'evMark', 'evGuests'];
   const previewOf = (p) => {
     if (!p || PREVIEW_ACTIONS.indexOf(p.action) === -1) return null;
     if (p.action !== 'updateStudent') return p;
@@ -41,7 +41,7 @@
     if (strong) return s.length >= 12 && /[^0-9]/.test(s);
     return /^\d{8,}$/.test(s) || (s.length >= 10 && /[^0-9]/.test(s));
   }
-  const A4_MASTER_ONLY = ['actContribInit', 'actSetDeclared', 'actSetDeclaredMany', 'actSetDefaultFilter'];
+  const A4_MASTER_ONLY = ['actContribInit', 'actSetDeclared', 'actSetDeclaredMany', 'actSetPaid', 'actSetPaidMany', 'actSetDefaultFilter'];
   const strongNeeded = (profile) => /(^|[^A-Z0-9])(T3|T4|T5|A3|A4)(?![0-9])/.test(String((profile && profile.role) || '').toUpperCase());
   function replaceDeep(v, map) {
     if (typeof v === 'string') return Object.prototype.hasOwnProperty.call(map, v) ? map[v] : v;

@@ -44,9 +44,10 @@
     const keys = Object.keys(o).sort().join(',');
     if (o.k === 'J') return parseJoin(o);
     if (o.k === 'P') return parsePack(o);
+    if (o.k === 'Q') return parseQ(o);
     if (keys !== 'ct,epk,from,id,iv,k,to,v') throw new BundleError('FORMAT', 'Unexpected fields');
     if (ACCEPTED_FORMATS.indexOf(o.v) === -1) throw new BundleError('VERSION', 'Unsupported bundle format ' + o.v);
-    if (['B', 'R', 'E', 'V'].indexOf(o.k) === -1) throw new BundleError('FORMAT', 'Unknown bundle kind');
+    if (['B', 'R', 'E', 'V', 'L'].indexOf(o.k) === -1) throw new BundleError('FORMAT', 'Unknown bundle kind');
     for (const f of ['id', 'from', 'to']) if (typeof o[f] !== 'string' || !ID_RE.test(o[f])) throw new BundleError('FORMAT', 'Bad ' + f);
     for (const f of ['epk', 'iv', 'ct']) if (typeof o[f] !== 'string' || !/^[A-Za-z0-9_-]+$/.test(o[f])) throw new BundleError('FORMAT', 'Bad ' + f);
     return o;
@@ -75,12 +76,17 @@
   }
 
   // ---- join request (phone -> master, clear: public keys only)
-  function makeJoin({ name, signPub, ecdhPub, nonce, app }) {
-    return JSON.stringify({ v: FORMAT, k: 'J', name: String(name || '').slice(0, 60), sign: signPub, ecdh: ecdhPub, nonce, app: app || '' });
+  function makeJoin({ name, signPub, ecdhPub, nonce, app, inv }) {
+    const o = { v: FORMAT, k: 'J', name: String(name || '').slice(0, 60), sign: signPub, ecdh: ecdhPub, nonce, app: app || '' };
+    if (inv) o.inv = { ref: String(inv.ref), mac: String(inv.mac) };   // v1.52.0: invitation (reference + HMAC over the request)
+    return JSON.stringify(o);
   }
+  /** What the invitation MAC covers: everything of the request that must not change on the way. */
+  function joinMacText(name, signPub, ecdhPub, nonce) { return ['J', String(name || '').slice(0, 60), signPub, ecdhPub, nonce].join('|'); }
   function parseJoin(o) {
     const keys = Object.keys(o).sort().join(',');
-    if (keys !== 'app,ecdh,k,name,nonce,sign,v') throw new BundleError('FORMAT', 'Bad join request');
+    if (keys !== 'app,ecdh,k,name,nonce,sign,v' && keys !== 'app,ecdh,inv,k,name,nonce,sign,v') throw new BundleError('FORMAT', 'Bad join request');
+    if (o.inv !== undefined && (!o.inv || typeof o.inv.ref !== 'string' || typeof o.inv.mac !== 'string' || !/^\d{4}$/.test(o.inv.ref) || o.inv.mac.length > 64)) throw new BundleError('FORMAT', 'Bad invitation');
     if (o.v !== FORMAT) throw new BundleError('VERSION', 'Unsupported format');
     AC.checkPub(o.sign); AC.checkPub(o.ecdh);
     if (typeof o.nonce !== 'string' || !ID_RE.test(o.nonce)) throw new BundleError('FORMAT', 'Bad nonce');
@@ -115,7 +121,18 @@
     return o;
   }
 
+  // ---- v1.53.0: the enrollment package a head shows to a new phone (sealed reply + the one-time key wrapped for that phone)
+  function makeQ({ id, e, kp, ms, w }) { return JSON.stringify({ v: FORMAT, k: 'Q', id, e, kp, ms, w }); }
+  function parseQ(o) {
+    if (Object.keys(o).sort().join(',') !== 'e,id,k,kp,ms,v,w') throw new BundleError('FORMAT', 'Bad package');
+    if (o.v !== FORMAT) throw new BundleError('VERSION', 'Unsupported format');
+    if (typeof o.id !== 'string' || !ID_RE.test(o.id) || typeof o.e !== 'string' || o.e.length > MAX_OUTER) throw new BundleError('FORMAT', 'Bad package');
+    AC.checkPub(o.kp); AC.checkPub(o.ms);
+    if (!o.w || typeof o.w !== 'object' || ['epk', 'iv', 'ct'].some((f) => typeof o.w[f] !== 'string' || !/^[A-Za-z0-9_-]+$/.test(o.w[f]))) throw new BundleError('FORMAT', 'Bad package');
+    return o;
+  }
+
   function newId(prefix) { return (prefix || '') + AC.b64u(AC.rand(12)); }
 
-  return { FORMAT, ACCEPTED_FORMATS, BundleError, make, parseOuter, open, makeJoin, makePack, newId, header };
+  return { FORMAT, ACCEPTED_FORMATS, BundleError, make, parseOuter, open, makeJoin, joinMacText, makePack, makeQ, newId, header };
 });

@@ -73,7 +73,15 @@
     }
 
     // ---------------------------------------------------------------- joining
-    async join(label, secret) {
+    /** v1.52.0: inviteCode = the 10 digits the administration gave (4 of reference, 6 secret); it never leaves the phone,
+     *  it signs the request (HMAC) and checks the reply's proof. Without it: the earlier way (pairing code) for the tests. */
+    async join(label, secret, inviteCode) {
+      let inv = null;
+      if (inviteCode !== undefined && inviteCode !== null && String(inviteCode) !== '') {
+        const d = String(inviteCode).replace(/[^0-9٠-٩]/g, '').replace(/[٠-٩]/g, (c) => String(c.charCodeAt(0) - 1632));
+        if (d.length !== 10) throw new PhoneError('INVITE', 'The invitation code has 10 digits');
+        inv = { ref: d.slice(0, 4), key: AC.b64u(await AC.inviteKey(d.slice(0, 4), d.slice(4))) };
+      }
       const m = await this.loadMeta();
       if (m.state === 'enrolled') throw new PhoneError('ENROLLED', 'This phone is already enrolled');
       if (!secretOk(secret)) throw new PhoneError('WEAK', 'Use at least 8 digits, or a passphrase of 10 characters or more');
@@ -85,16 +93,19 @@
       this.dek = await AC.importDataKey(await AC.unwrapDataKey(wrapped, secret));
       const nonce = Bundle.newId('n');
       this.v = { v: 1, identity: id, joinNonce: nonce, pending: [], seq: 0, pool: [], recentBundles: [], rejected: [], lastReplyAt: '', strongSecret: secretOk(secret, true) };
+      if (inv) this.v.inv = inv;
       this.meta = { state: 'joining', label: String(label || '').slice(0, 60), wrapped, failures: 0 };
       await this.saveVault();
-      return Bundle.makeJoin({ name: this.meta.label, signPub: id.signPub, ecdhPub: id.ecdhPub, nonce, app: APP_VERSION });
+      return this.joinText();
     }
 
     async joinText() {
       this.requireUnlocked();
       if (this.meta.state !== 'joining') throw new PhoneError('STATE', 'Not waiting for enrollment');
       const id = this.v.identity;
-      return Bundle.makeJoin({ name: this.meta.label, signPub: id.signPub, ecdhPub: id.ecdhPub, nonce: this.v.joinNonce, app: APP_VERSION });
+      const o = { name: this.meta.label, signPub: id.signPub, ecdhPub: id.ecdhPub, nonce: this.v.joinNonce, app: APP_VERSION };
+      if (this.v.inv) o.inv = { ref: this.v.inv.ref, mac: await AC.hmac(AC.unb64u(this.v.inv.key), Bundle.joinMacText(o.name, o.signPub, o.ecdhPub, o.nonce)) };
+      return Bundle.makeJoin(o);
     }
 
     /** Reads the master's enrollment reply. Returns the pairing code to compare with the master's screen. */
@@ -114,8 +125,22 @@
       if (!peek.master || !peek.master.signPub) throw new PhoneError('FORMAT', 'Enrollment code incomplete');
       const body = await Bundle.open(o, { ecdhPriv: id.ecdhPriv, ecdhPub: id.ecdhPub, senderSignPub: peek.master.signPub });
       if (body.kind !== 'enroll' || body.nonce !== this.v.joinNonce || body.device !== o.to || o.from !== body.master.id) throw new PhoneError('MISMATCH', 'This enrollment code was made for another phone');
-      const code = await AC.pairingCode(body.master.signPub, id.signPub, id.ecdhPub);
-      if (code !== body.pairingCode) throw new PhoneError('MISMATCH', 'Pairing codes differ');
+      let code = '';
+      if (this.v.inv) {
+        // v1.52.0: the proof only the holder of the invitation can make: nobody else could have made this reply
+        const want = await AC.hmac(AC.unb64u(this.v.inv.key), ['E', o.to, body.nonce, body.master.signPub].join('|'));
+        if (typeof body.invAck !== 'string' || !AC.eqBytes(AC.utf8(want), AC.utf8(body.invAck))) throw new PhoneError('MISMATCH', 'This reply does not answer your invitation');
+      } else {
+        code = await AC.pairingCode(body.master.signPub, id.signPub, id.ecdhPub);
+        if (code !== body.pairingCode) throw new PhoneError('MISMATCH', 'Pairing codes differ');
+      }
+      delete this.v.inv;
+      return this.finishEnroll(o, body, code);
+    }
+
+    /** What both ways to enroll end with: the phone holds the person's data and is enrolled. */
+    async finishEnroll(o, body, code) {
+      const id = this.v.identity;
       Object.assign(this.v, { deviceId: o.to, master: body.master, profile: body.profile, mark: body.mark, base: { format: 'alasala-book/1', sheets: [] }, hashes: {} });
       this.applySlice(body);
       this.v.lastReplyAt = body.created;
@@ -125,6 +150,83 @@
       this.rebuild();
       await this.saveVault();
       return { code, mark: body.mark, profile: body.profile, mustUpgradeSecret: this.v.mustUpgradeSecret };
+    }
+
+    // ---------------------------------------------------------------- v1.53.0: enrolled by a head (A4 / T4) who holds the sealed package
+    /** Opens a package a head shows (without applying it): the name and the personal mark, for the person to confirm. */
+    async packOpen(text) {
+      this.requireUnlocked();
+      if (this.meta.state !== 'joining') throw new PhoneError('STATE', 'Not waiting for enrollment');
+      const q = Bundle.parseOuter(text);
+      if (q.k !== 'Q') throw new PhoneError('BAD_INPUT', 'This is not an enrollment package');
+      const id = this.v.identity;
+      let priv;
+      try { priv = AC.fromUtf8(await AC.open(id.ecdhPriv, id.ecdhPub, q.w, AC.utf8('wasl-pack|' + q.id))); }
+      catch (e) { throw new PhoneError('SEAL', 'This package is not for this phone'); }
+      const o = Bundle.parseOuter(q.e);
+      if (o.k !== 'E') throw new PhoneError('BAD_INPUT', 'This is not an enrollment package');
+      let body;
+      try { body = await Bundle.open(o, { ecdhPriv: priv, ecdhPub: q.kp, senderSignPub: q.ms }); }
+      catch (e) { throw new PhoneError('SEAL', 'This package is damaged or not from the station'); }
+      if (body.kind !== 'enroll' || !body.pack || body.device !== o.to || o.from !== body.master.id || body.master.signPub !== q.ms) throw new PhoneError('MISMATCH', 'This package does not match');
+      this.packTmp = { o, body };
+      return { name: body.profile.name, role: body.profile.role, mark: body.mark, domains: body.profile.departments || [] };
+    }
+    async enrollPack(text) {
+      if (!this.packTmp) await this.packOpen(text);
+      const { o, body } = this.packTmp; this.packTmp = null;
+      delete this.v.inv;
+      return this.finishEnroll(o, body, '');
+    }
+
+    // ---------------------------------------------------------------- v1.53.0: the head's side: a lot of packs, handed one by one
+    /** Reads a lot the station prepared for this phone (a head's phone). */
+    async applyLot(text) {
+      this.requireEnrolled();
+      const o = Bundle.parseOuter(text);
+      if (o.k !== 'L' || o.to !== this.v.deviceId || o.from !== this.v.master.id) throw new PhoneError('MISMATCH', 'This lot is not for this phone');
+      const body = await Bundle.open(o, { ecdhPriv: this.v.identity.ecdhPriv, ecdhPub: this.v.identity.ecdhPub, senderSignPub: this.v.master.signPub });
+      if (body.kind !== 'lot' || body.carrier !== this.v.deviceId || !Array.isArray(body.packs)) throw new PhoneError('MISMATCH', 'Unexpected lot');
+      const c = this.carry(); c.lot = c.lot || { packs: [] };
+      const have = new Set(c.lot.packs.map((p) => p.id)); let added = 0;
+      body.packs.forEach((p) => {
+        if (p.kind === 'domain') return;                       // delivered below, as a reply to hand over
+        if (have.has(p.id)) return;
+        c.lot.packs.push({ id: p.id, name: p.name, role: p.role, mark: p.mark, domain: p.domain, e: p.e, k: p.k, kp: p.kp, ms: p.ms, exp: p.exp, at: this.now(), done: null });
+        added++;
+      });
+      let down = 0;
+      (body.down || []).forEach((it) => {
+        let io; try { io = Bundle.parseOuter(it.t); } catch (e) { return; }
+        if (io.k !== 'R') return;
+        c.down = c.down.filter((x) => x.to !== io.to);
+        c.down.push({ to: io.to, route: it.r, t: it.t, at: this.now(), n: String(it.n || '').slice(0, 60) }); down++;
+      });
+      const doms = body.packs.filter((p) => p.kind === 'domain').map((p) => ({ name: p.name, role: p.role, domain: p.domain }));
+      await this.saveVault();
+      return { added, down, domains: doms };
+    }
+    /** The list the head sees at the gathering. */
+    lotList() {
+      this.requireEnrolled();
+      const c = this.carry(), now = this.now();
+      return ((c.lot && c.lot.packs) || []).filter((p) => !p.done || now - p.done.at < 45 * 86400e3).map((p) => ({ id: p.id, name: p.name, role: p.role, mark: p.mark, domain: p.domain, done: !!p.done, doneAt: p.done ? p.done.at : 0, expired: Date.parse(p.exp) < now && !p.done }));
+    }
+    /** A new person's join request, scanned by the head: he shows the package for that person (sealed for that phone) and keeps the bond for the station. */
+    async lotHand(packId, joinText) {
+      this.requireEnrolled();
+      const c = this.carry(); const p = ((c.lot && c.lot.packs) || []).find((x) => x.id === packId);
+      if (!p) throw new PhoneError('NOT_FOUND', 'This person is not on your list');
+      if (Date.parse(p.exp) < this.now()) throw new PhoneError('EXPIRED', 'This package expired: ask the administration for a new one');
+      const j = Bundle.parseOuter(joinText);
+      if (j.k !== 'J') throw new PhoneError('BAD_INPUT', 'This is not the phone\'s request');
+      const w = await AC.seal(j.ecdh, AC.utf8(p.k), AC.utf8('wasl-pack|' + p.id));
+      const at = new Date(this.now()).toISOString();
+      const sig = await AC.sign(this.v.identity.signPriv, AC.utf8(['Q1', p.id, j.sign, j.ecdh, j.nonce, j.name, at].join('|')));
+      c.bonds = (c.bonds || []).filter((b) => b.pack !== p.id).concat([{ pack: p.id, join: { sign: j.sign, ecdh: j.ecdh, nonce: j.nonce, name: j.name }, at, sig }]).slice(-200);
+      p.done = { at: this.now(), phoneName: j.name };
+      await this.saveVault();
+      return { text: Bundle.makeQ({ id: p.id, e: p.e, kp: p.kp, ms: p.ms, w }), name: p.name };
     }
 
     // ---------------------------------------------------------------- lock / unlock
@@ -357,7 +459,7 @@
       const changes = this.v.pending.map((c) => ({ id: c.id, seq: c.seq, at: c.at, payload: c.payload, gen: c.gen }));
       const body = {
         kind: 'changes', device: this.v.deviceId, staff: this.v.profile.email, bundleId: id, created: new Date(this.now()).toISOString(),
-        seqFrom: changes.length ? changes[0].seq : this.v.seq + 1, seqTo: this.v.seq, changes, have: this.v.hashes || {}, pl: (this.v.pool || []).length, vh: this.v.vh || '', lr: this.v.lastReplyAt || '', app: APP_VERSION, rel: this.rel || null
+        seqFrom: changes.length ? changes[0].seq : this.v.seq + 1, seqTo: this.v.seq, changes, have: this.v.hashes || {}, bonds: (this.v.carry && this.v.carry.bonds || []).slice(0, 100), pl: (this.v.pool || []).length, vh: this.v.vh || '', lr: this.v.lastReplyAt || '', app: APP_VERSION, rel: this.rel || null
       };
       const own = await Bundle.make({ kind: 'B', id, from: this.v.deviceId, to: this.v.master.id, body, signPriv: this.v.identity.signPriv, recipientEcdhPub: this.v.master.ecdhPub });
       this.v.recentBundles = (this.v.recentBundles || []).concat([id]).slice(-MAX_RECENT_BUNDLES);
@@ -427,6 +529,7 @@
       this.requireEnrolled();
       const o = Bundle.parseOuter(text);
       if (o.k === 'R') return { kind: 'reply' };
+      if (o.k === 'L') return { kind: 'lot' };   // v1.53.0: the station's list of people to enroll
       if (o.k !== 'P') throw new PhoneError('BAD_INPUT', 'This is not a code from the app');
       let up = 0, down = 0;
       for (const it of o.items || []) { try { const k = Bundle.parseOuter(it.t).k; if (k === 'B') up++; else if (k === 'R') down++; } catch (e) { /* skip */ } }
@@ -555,6 +658,7 @@
       // a station replaced by its standby: its replies are refused once this phone has synced with the new one
       if ((body.epoch || 0) < (this.v.epoch || 0)) throw new PhoneError('OLD_STATION', 'This reply comes from a station that was replaced');
       const r = body.receipt || { accepted: [], rejected: [], held: [], flagged: [], remap: {} };
+      if (Array.isArray(r.bonds) && this.v.carry && this.v.carry.bonds) { const got = new Set(r.bonds.map((x) => x.id)); this.v.carry.bonds = this.v.carry.bonds.filter((b) => !got.has(b.pack)); }   // v1.53.0
       const done = new Set([].concat(r.accepted || [], (r.rejected || []).map((x) => x.id), (r.held || []).map((x) => x.id)));
       const rejected = this.v.pending.filter((c) => (r.rejected || []).some((x) => x.id === c.id)).map((c) => {
         const x = r.rejected.find((y) => y.id === c.id);

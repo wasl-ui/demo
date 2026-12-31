@@ -28,7 +28,7 @@ const kv = {
 };
 
 const core = new self.PhoneCore.Core({ kv });
-const METHODS = ['status', 'join', 'joinText', 'enroll', 'unlock', 'lock', 'changeSecret', 'wipe', 'api', 'makeBundle', 'applyReply', 'applyIncoming', 'setRelease', 'classify', 'collect', 'packFor', 'carriedReplies', 'syncPlan', 'info', 'details', 'spotStart', 'spotCancel', 'spotRead', 'spotDecide', 'spotFinish'];
+const METHODS = ['status', 'join', 'joinText', 'enroll', 'packOpen', 'enrollPack', 'applyLot', 'lotList', 'lotHand', 'unlock', 'lock', 'changeSecret', 'wipe', 'api', 'makeBundle', 'applyReply', 'applyIncoming', 'setRelease', 'classify', 'collect', 'packFor', 'carriedReplies', 'syncPlan', 'info', 'details', 'spotStart', 'spotCancel', 'spotRead', 'spotDecide', 'spotFinish'];
 
 let queue = Promise.resolve();   // one operation at a time: no two changes can interleave
 self.onmessage = (e) => {

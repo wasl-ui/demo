@@ -244,6 +244,9 @@
   // v1.43.2: a small icon on «نسخ الكلمات» (two sheets), a tick once copied
   const COPY_ICON = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15H4.5A1.5 1.5 0 0 1 3 13.5v-9A1.5 1.5 0 0 1 4.5 3h9A1.5 1.5 0 0 1 15 4.5V5"/></svg>';
   const COPIED_ICON = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  // v1.52.0: during the enrollment the croc screens go back to the enrollment screens, not to the app
+  let crocBack = null;
+  const crocExit = () => { if (crocBack) { const b = crocBack; crocBack = null; b(); } else close(); };
   function crocSendIn(name, text, code) {
     stopWidgets();
     code = code || WaslCroc.newCode();
@@ -254,7 +257,7 @@
       <p style="font-size:12.5px;color:#475569;margin:10px 0 0">برسالة أو مكالمة، ثم ارجع إلى هنا.</p>
       <button class="ob" id="offCrocSent">أرسلتُ الكلمات</button>`);
     $('#offCrocCode').textContent = code.replace(/-/g, ' - ');
-    $('#offX').onclick = close;
+    $('#offX').onclick = crocExit;
     $('#offCrocCopy').onclick = async () => { try { await navigator.clipboard.writeText(code); $('#offCrocCopy').innerHTML = COPIED_ICON + '<span>نُسخت</span>'; } catch (e) { /* the words stay on screen */ } };
     $('#offCrocSent').onclick = () => crocSendGo(name, text, code);
   }
@@ -276,9 +279,9 @@
     $('#offCrocWords b').textContent = code.replace(/-/g, ' ');
     const state = (t, ok) => { const e = $('#offCrocState'); if (e) { e.textContent = t; e.style.background = ok ? '#f0fdf4' : ''; e.style.color = ok ? '#166534' : ''; } };
     const hide = (...ids) => ids.forEach((i) => { const e = $(i); if (e) e.style.display = 'none'; });
-    $('#offX').onclick = () => { ac.abort(); awake(false); close(); };
+    $('#offX').onclick = () => { ac.abort(); awake(false); crocExit(); };
     $('#offCrocAgain').onclick = () => crocSendGo(name, text, code);
-    $('#offCrocDone').onclick = () => { awake(false); close(); };
+    $('#offCrocDone').onclick = () => { awake(false); crocExit(); };
     let phase = 'relay';
     awake(true);
     WaslCroc.send({ text, name, code, signal: ac.signal,
@@ -321,7 +324,7 @@
       <div id="offErr" class="err" style="display:none"></div>`);
     const inp = $('#offCrocWords');
     const state = (t) => { const e = $('#offCrocState'); if (e) { e.textContent = t; e.style.display = t ? 'block' : 'none'; } const w = $('#offCrocStay'); if (w) w.style.display = t ? 'block' : 'none'; };
-    $('#offX').onclick = () => { if (ac) ac.abort(); awake(false); close(); };
+    $('#offX').onclick = () => { if (ac) ac.abort(); awake(false); crocExit(); };
     $('#offCrocPaste').onclick = async () => { try { inp.value = await navigator.clipboard.readText(); } catch (e) { inp.focus(); errBox('اضغط مطوّلاً على الخانة ثم «لصق».'); } };
     $('#offCrocGo').onclick = () => {
       const raw = String(inp.value || '');
@@ -381,8 +384,8 @@
   }
   const MSG = {
     WEAK: 'الرمز ضعيف: 8 أرقام على الأقل، أو كلمة مرور من 10 أحرف فأكثر.', BAD_SECRET: 'الرمز غير صحيح.', LOCKED: 'تم تعليق الدخول مؤقتاً بسبب محاولات خاطئة متكررة.',
-    SEAL: 'هذا الرمز أو الملف ليس لهذا الهاتف.', SIGNATURE: 'هذا الرمز أو الملف غير صالح لهذا الهاتف.', MISMATCH: 'هذا الرمز أو الملف لا يخص هذا الهاتف أو هذه المزامنة.',
-    OLD: 'هذا الرمز أو الملف قديم.', FORMAT: 'هذا ليس رمزاً ولا ملفاً من تطبيق وصل.', VERSION: 'صيغة أحدث من التطبيق: حدّث التطبيق عند توفر الإنترنت.', BAD_INPUT: 'هذا ليس الرمز أو الملف المنتظر.', MISMATCH_OWN: 'هذا الرمز أو الملف صادر عن هاتفك أنت.', OLD_STATION: 'هذا الرد من محطة لم تعد مستعملة: زامن مع المحطة الحالية.', WIPED: 'مُسحت بيانات الهاتف بعد محاولات خاطئة كثيرة.'
+    INVITE: 'اكتب رمز الدعوة: 10 أرقام.', SEAL: 'هذا الرمز أو الملف ليس لهذا الهاتف.', SIGNATURE: 'هذا الرمز أو الملف غير صالح لهذا الهاتف.', MISMATCH: 'هذا الرمز أو الملف لا يخص هذا الهاتف أو هذه المزامنة.',
+    OLD: 'هذا الرمز أو الملف قديم.', FORMAT: 'هذا ليس رمزاً ولا ملفاً من تطبيق وصل.', VERSION: 'صيغة أحدث من التطبيق: حدّث التطبيق عند توفر الإنترنت.', BAD_INPUT: 'هذا ليس الرمز أو الملف المنتظر.', MISMATCH_OWN: 'هذا الرمز أو الملف صادر عن هاتفك أنت.', OLD_STATION: 'هذا الرد قديم ولم يعد معتمداً لدى الإدارة: زامن من جديد.', WIPED: 'مُسحت بيانات الهاتف بعد محاولات خاطئة كثيرة.'
   };
   const msgOf = (e) => MSG[e.code] || e.message;
 
@@ -397,6 +400,7 @@
     }
     show(`<h2>تسجيل هذا الهاتف</h2>
       ${standalone() ? '' : '<div class="warn" id="offInstall"><b>ثبّت التطبيق أولاً</b>، ثم افتحه من أيقونته على الشاشة الرئيسية، لا من المتصفح.<a class="ob" id="offApk" href="./wasl.apk" download="wasl.apk" style="display:none;text-align:center;text-decoration:none;margin:10px 0 6px">تحميل التطبيق (APK)</a><div id="offApkOr" style="display:none">أو من قائمة المتصفح ⋮ ثم «تثبيت التطبيق».</div></div>'}
+      <div id="offInvBox"><label>رمز الدعوة ${itipO('أعطتك الإدارة رمزاً من 10 أرقام لهذا الهاتف. لا يُرسَل هذا الرمز عبر الشبكة.')}</label><input id="offInv" type="text" inputmode="numeric" dir="ltr" style="text-align:left;letter-spacing:1px" autocomplete="off" maxlength="14" placeholder="0000-000000"></div><button type="button" class="lnk" id="offHead" style="margin:2px 0 8px">ليس لدي رمز: سأسجَّل عند منسّق</button>
       <label>اسم المستخدم</label><input id="offLabel" maxlength="40">
       <label>الرمز السري للتطبيق</label><input id="offP1" type="text" class="pinf" dir="ltr" autocomplete="off" autocapitalize="off" spellcheck="false">
       <div class="hint" id="offP1Hint">${PIN_RULE}</div>
@@ -405,13 +409,16 @@
       <div id="offErr" class="err" style="display:none"></div><button class="ob" id="offGo">متابعة</button>`);
     if (!standalone()) fetch('./wasl.apk', { method: 'HEAD', cache: 'no-store' }).then((r) => { if (r.ok && $('#offApk')) { $('#offApk').style.display = 'block'; $('#offApkOr').style.display = 'block'; } }).catch(() => {});
     pinChecks('offP1', 'offP2', false);
+    let headMode = false;
+    $('#offHead').onclick = () => { headMode = !headMode; $('#offInvBox').style.display = headMode ? 'none' : 'block'; $('#offHead').textContent = headMode ? 'لدي رمز دعوة' : 'ليس لدي رمز: سأسجَّل عند منسّق'; };
     $('#offGo').onclick = async () => {
       const a = $('#offP1').value, b = $('#offP2').value;
       if (a !== b) return errBox('الرمزان غير متطابقين.');
+      if (!headMode && String($('#offInv').value).replace(/\D/g, '').length !== 10) return errBox('اكتب رمز الدعوة (10 أرقام).');
       if (!$('#offLabel').value.trim()) return errBox('اكتب اسم المستخدم.');
       $('#offGo').disabled = true;
       try { if (navigator.storage && navigator.storage.persist) await navigator.storage.persist(); } catch (e) { /* not available */ }
-      try { try { localStorage.setItem('offPinKind', /^\d+$/.test(a) ? 'digits' : 'text'); } catch (e) { /* none */ } showJoin(await rpc('join', $('#offLabel').value.trim(), a)); }
+      try { try { localStorage.setItem('offPinKind', /^\d+$/.test(a) ? 'digits' : 'text'); } catch (e) { /* none */ } showJoin(await rpc('join', $('#offLabel').value.trim(), a, headMode ? '' : $('#offInv').value)); }
       catch (e) { errBox(msgOf(e)); $('#offGo').disabled = false; }
     };
   }
@@ -435,27 +442,34 @@ const itipO = (t) => '<span class="itipo"><span role="button" tabindex="0" aria-
     A.addEventListener('input', upd); B.addEventListener('input', upd); upd();
   }
   function showJoin(joinText) {
-    show(`<h2>1 — اعرض الرمز على الكاميرا</h2><div id="offQR"></div>
-      <button class="ob" id="offNext">التالي: امسح الرمز</button>${FILE_BUTTONS}`);
+    let head = false; try { head = !JSON.parse(joinText).inv; } catch (e) { /* none */ }
+    if (head) {   // v1.53.0: enrolled by a head: he scans this request, then shows the package
+      show(`<h2>1 — أرِ هذا الرمز لمنسّقك</h2><p style="font-size:13px;color:#475569">يمسحه منسّقك (T4 أو A4) من هاتفه، ثم يُريك الحزمة.</p><div id="offQR"></div>
+        <button class="ob" id="offNext">التالي: استلام الحزمة</button>${FILE_BUTTONS}`);
+      QRUI.still($('#offQR'), joinText);
+      bindFile('join', joinText);
+      $('#offNext').onclick = scanPack;
+      return;
+    }
+    show(`<h2>1 — أرسل طلبك إلى الإدارة</h2><div id="offQR"></div>
+      <button class="ob" id="offNext">التالي: استلام الرد</button>${crocIn() ? '<button class="ob l" id="offNet">الإرسال عن بعد</button>' : ''}${FILE_BUTTONS}`);
     QRUI.still($('#offQR'), joinText);
     bindFile('join', joinText);
+    const net = $('#offNet'); if (net) net.onclick = () => { crocBack = async () => showJoin(await rpc('joinText')); crocSendIn(fileName('join'), joinText); };
     $('#offNext').onclick = scanEnroll;
   }
   function scanEnroll() {
-    show(`<h2>2 — امسح الرمز</h2><p>وجّه الكاميرا نحو الرمز حتى يكتمل الشريط.</p><div id="offScan"></div>
-      <div id="offErr" class="err" style="display:none"></div><button class="ob l" id="offFile">قراءة ملف بدلاً من ذلك</button><button class="ob l" id="offBack">رجوع</button>`);
+    show(`<h2>2 — استلام الرد</h2><p>وجّه الكاميرا نحو الرمز حتى يكتمل الشريط.</p><div id="offScan"></div>
+      <div id="offErr" class="err" style="display:none"></div><button class="ob l" id="offFile">قراءة ملف بدلاً من ذلك</button>${crocIn() ? '<button class="ob l" id="offNetRx">استلام عن بعد</button>' : ''}<button class="ob l" id="offBack">رجوع</button>`);
     const done = async (text) => {
       try {
-        const r = await rpc('enroll', text);
-        show(`<h2>3 — تحقق من رقم المطابقة</h2><p>هل يظهر الرقم نفسه على الشاشة الأخرى؟</p><div class="code">${esc(r.code)}</div>
-          <p>هذا الهاتف لـ <b>${esc(r.profile.name)}</b>.</p>
-          <button class="ob" id="offYes">نعم، الرقم مطابق</button><button class="ob r" id="offNo">لا، الرقم مختلف</button>`);
-        $('#offYes').onclick = () => (r.mustUpgradeSecret ? changeSecret(true) : finishEnroll());
-        $('#offNo').onclick = async () => { await rpc('wipe'); alert('أُلغي التسجيل.'); onboarding({ state: 'new' }); };
+        const r = await rpc('enroll', text);   // v1.52.0: the reply proves it answers this invitation: no number to compare
+        if (r.mustUpgradeSecret) changeSecret(true); else finishEnroll();
       } catch (e) { errBox(msgOf(e)); setTimeout(scanEnroll, 2500); }
     };
     widgets.push(QRUI.scanner($('#offScan'), done, { allowSingle: false }));
     $('#offFile').onclick = () => fileInput(done);
+    const rx = $('#offNetRx'); if (rx) rx.onclick = () => { crocBack = scanEnroll; crocReceiveIn(done); };
     $('#offBack').onclick = async () => showJoin(await rpc('joinText'));
   }
   function finishEnroll() { close(); location.reload(); }
@@ -495,8 +509,10 @@ const itipO = (t) => '<span class="itipo"><span role="button" tabindex="0" aria-
       <button class="ob" id="offRead">📥 استلام</button>
       <button class="ob l" id="offBoard" style="display:none"></button>
       <button class="ob l" id="offCarried" style="display:none"></button>
+      <button class="ob l" id="offLot" style="display:none"></button>
       <button class="ob l" id="offDetails" style="display:none"></button>`);
     $('#offX').onclick = close;
+    rpc('lotList').then((l) => { const b = $('#offLot'); if (!b || !l || !l.length) return; const n = l.filter((x) => !x.done && !x.expired).length; b.textContent = '👥 تسجيل هواتف الفريق' + (n ? ' (' + n + ' متبقّون)' : ' ✓'); b.style.display = 'block'; b.onclick = openLot; }).catch(() => {});
     boardData().then((B) => { const b = $('#offBoard'); if (!b || !B) return; b.textContent = '📋 جدول استلام التحيينات' + (B.todo.length ? ' (' + B.todo.length + ' متبقّون)' : ' ✓'); b.style.display = 'block'; if (B.todo.length) { b.style.background = '#fef3c7'; b.style.color = '#92400e'; } b.onclick = openBoard; }).catch(() => {});
     rpc('carriedReplies').then((cr) => { const b = $('#offCarried'); if (!b || !cr || !cr.people.length) return; const n = cr.people.filter((p) => p.pending).length;
       b.textContent = '📬 تسليم التحيينات لمن أتابعهم' + (n ? ' (' + n + ')' : ''); b.style.display = 'block'; if (n) { b.style.background = '#fef3c7'; b.style.color = '#92400e'; } b.onclick = openCarried; }).catch(() => {});
@@ -606,7 +622,7 @@ const itipO = (t) => '<span class="itipo"><span role="button" tabindex="0" aria-
     card.style.cssText = 'background:#f8fafc;border:1px solid #cbd5e1;border-radius:16px;padding:12px;margin:0 0 10px;font-size:13px;line-height:1.7;text-align:right';
     if (key === '' || key === '__none') {
       if (n) return;
-      card.innerHTML = '<b>لا أحد على هاتفك بعد.</b><br>اختر صفاً من القائمة أعلاه، ثم اطلب بياناته من المحطة.';
+      card.innerHTML = '<b>لا أحد على هاتفك بعد.</b><br>اختر صفاً من القائمة أعلاه، ثم اطلب بياناته من الإدارة.';
     } else if (held) {
       card.innerHTML = '<b>' + esc(label) + '</b> على هاتفك حتى ' + dayOf(held.until) + ' (' + n + ' فرداً)، ثم تُمحى تلقائياً.' + (asked ? '<br>تمديد مطلوب لـ ' + asked.days + ' يوماً: يصل مع المزامنة القادمة.' : '<br><button type="button" id="offA4More" style="margin-top:6px;border:0;background:none;color:var(--hdr,#1e382b);font:800 13px Tajawal,sans-serif;text-decoration:underline;cursor:pointer">تمديد المدة</button>');
       a4Place(card, box);
@@ -617,7 +633,7 @@ const itipO = (t) => '<span class="itipo"><span role="button" tabindex="0" aria-
     else if (asked) {
       card.innerHTML = '<b>' + esc(label) + '</b>: الطلب مسجّل لـ ' + asked.days + ' يوماً.<br>يصل مع المزامنة القادمة.<button type="button" class="offA4Go" id="offA4Sync">المزامنة الآن</button>';
     } else {
-      const there = p ? '<br><small style="color:#64748b">في المحطة: ' + (p.members === null || p.members === undefined ? 'أكثر من 30' : p.members) + ' فرداً · الحضور ' + pct(p.att) + '</small>' : '';
+      const there = p ? '<br><small style="color:#64748b">لدى الإدارة: ' + (p.members === null || p.members === undefined ? 'أكثر من 30' : p.members) + ' فرداً · الحضور ' + pct(p.att) + '</small>' : '';
       card.innerHTML = (n ? '<b>على هاتفك ' + n + ' فقط من ' + esc(label) + '.</b>' : '<b>بيانات ' + esc(label) + ' ليست على هاتفك.</b>') + there +
         '<br>اطلب الصف كاملاً لمتابعته: يصل مع المزامنة القادمة، ويُمحى من هاتفك بعد المدة.' + daysPicker('offA4Days') + '<button type="button" class="offA4Go" id="offA4Go">طلب بيانات الصف</button><div id="offA4Err" style="color:#b91c1c;display:none"></div>';
     }
@@ -689,7 +705,7 @@ const itipO = (t) => '<span class="itipo"><span role="button" tabindex="0" aria-
     const B = await boardData();
     if (!B) return openSync();
     const state = (r) => r.done
-      ? '<span style="color:#166534">✓ ' + (r.via === 'me' ? 'استلمتُ منه' + (r.dc === 0 ? ' اليوم' : ' منذ ' + dayWord(r.dc)) + (r.count > 1 ? ' (' + (r.count - 0) + ' تحيينات)' : '') : 'وصل المحطة' + (r.ds === 0 ? ' اليوم' : ' منذ ' + dayWord(r.ds))) + '</span><br><small style="color:#64748b">الاستلام التالي بعد ' + dayWord(Math.max(1, r.next)) + '</small>'
+      ? '<span style="color:#166534">✓ ' + (r.via === 'me' ? 'استلمتُ منه' + (r.dc === 0 ? ' اليوم' : ' منذ ' + dayWord(r.dc)) + (r.count > 1 ? ' (' + (r.count - 0) + ' تحيينات)' : '') : 'وصل إلى الإدارة' + (r.ds === 0 ? ' اليوم' : ' منذ ' + dayWord(r.ds))) + '</span><br><small style="color:#64748b">الاستلام التالي بعد ' + dayWord(Math.max(1, r.next)) + '</small>'
       : r.age === null ? '<span style="color:#991b1b">لم أستلم منه بعد</span>'
       : '<span style="color:' + (r.late ? '#991b1b' : '#92400e') + '">حان الاستلام — آخر مرة منذ ' + dayWord(r.age) + '</span>';
     show(`<button class="x" id="offX">×</button><h2>جدول استلام التحيينات</h2>
@@ -712,9 +728,67 @@ const itipO = (t) => '<span class="itipo"><span role="button" tabindex="0" aria-
     return '<details class="team" style="margin-top:12px"><summary style="font-weight:800;font-size:13px;cursor:pointer">فريقي (' + ppl.length + ')</summary><div style="margin-top:8px">' +
       ppl.map((p) => { const a = age(p.last), col = a === null || a >= 31 ? '#991b1b' : a >= 8 ? '#92400e' : '#166534';
         return '<div style="display:flex;justify-content:space-between;gap:8px;font-size:12px;padding:6px 0;border-bottom:1px solid #f1f5f9"><b>' + esc(p.name) + '</b><span style="color:' + col + '">' +
-          (a === null ? 'لم يسجّل هاتفه' : a === 0 ? 'تمّ التحيين اليوم' : 'لم يتم التحيين منذ ' + dayWord(a)) + (mine[p.name] ? ' · استلمتُ منه ' + esc(mine[p.name].slice(5)) : '') + '</span></div>'; }).join('') + '</div></details>';
+          (a === null ? (p.phone ? 'الهاتف مفعّل منذ ' + esc(String(p.phone).slice(5).split('-').reverse().join('/')) + ' · لم يرسل بعد' : 'لم يُفعَّل هاتفه بعد') : a === 0 ? 'تمّ التحيين اليوم' : 'لم يتم التحيين منذ ' + dayWord(a)) + (mine[p.name] ? ' · استلمتُ منه ' + esc(mine[p.name].slice(5)) : '') + '</span></div>'; }).join('') + '</div></details>';
   }
   // v1.18.1: «ردود أحملها»: the people I collected from, and whether the station's reply is waiting to be handed back
+  // ---------------------------------------------------------------- v1.53.0: a head (A4 / T4) enrolls the phones of his team
+  async function lotDone(text) {
+    try {
+      const r = await rpc('applyLot', text);
+      show(`<h2>وصلت القائمة</h2><p>${r.added ? 'أُضيف <b>' + r.added + '</b> أشخاص إلى قائمة التسجيل.' : 'لا جديد في هذه الدفعة.'}</p>
+        ${r.domains && r.domains.length ? '<p>مجالك سيُفتح لهؤلاء، وسيصلهم عند لقائك بهم:</p><ul>' + r.domains.map((d) => '<li>' + esc(d.name) + '</li>').join('') + '</ul>' : ''}
+        ${r.down && !r.domains.length ? '<p>وصلك ما تسلّمه لبعضهم عند لقائهم.</p>' : ''}
+        <button class="ob" id="offLotOpen">فتح القائمة</button><button class="ob l" id="offOk">حسناً</button>`);
+      $('#offLotOpen').onclick = openLot; $('#offOk').onclick = close;
+    } catch (e) { errBox(msgOf(e)); setTimeout(receive, 2500); }
+  }
+  async function openLot() {
+    let list; try { list = await rpc('lotList'); } catch (e) { return; }
+    const left = list.filter((x) => !x.done && !x.expired).length;
+    show(`<button class="x" id="offX">×</button><h2>تسجيل هواتف الفريق</h2>
+      <p style="font-size:13px;color:#475569">المتبقّون: <b>${left}</b>. المس اسم الشخص، ثم امسح طلب هاتفه وأره الحزمة.</p>
+      ${list.length ? list.map((x, i) => `<button class="ob l" data-lot="${i}" ${x.done || x.expired ? 'disabled' : ''} style="display:flex;justify-content:space-between;align-items:center;text-align:start"><span>${esc(x.name)}<small style="display:block;color:#64748b">${esc(x.role || '')}</small></span><span>${x.done ? '✓' : x.expired ? 'انتهت' : ''}</span></button>`).join('') : '<p>لا أحد في القائمة.</p>'}
+      <button class="ob l" id="offLotGet">📥 استلام قائمة جديدة</button>`);
+    $('#offX').onclick = close; $('#offLotGet').onclick = receive;
+    document.querySelectorAll('[data-lot]').forEach((b) => { b.onclick = () => lotScan(list[Number(b.dataset.lot)]); });
+  }
+  function lotScan(p) {
+    show(`<button class="x" id="offX">×</button><h2>${esc(p.name)}</h2>
+      <p style="font-size:13.5px">1 — يفتح ${esc(p.name)} التطبيق، ويختار «سجّلني عند منسّق»، ويُظهر لك رمز طلبه. امسحه هنا.</p><div id="offScan"></div>
+      <div id="offErr" class="err" style="display:none"></div><button class="ob l" id="offFile">قراءة ملف بدلاً من ذلك</button><button class="ob l" id="offBack">رجوع</button>`);
+    $('#offX').onclick = close; $('#offBack').onclick = openLot;
+    const done = async (text) => {
+      try {
+        const q = await rpc('lotHand', p.id, text);
+        stopWidgets();
+        show(`<button class="x" id="offX">×</button><h2>2 — أرِ الحزمة لـ ${esc(p.name)}</h2>
+          <ol style="margin:0 0 8px;padding-inline-start:20px;line-height:1.9;font-size:14px"><li>يضغط ${esc(p.name)} «التالي: استلام الحزمة».</li><li>أنت تختار الطريقة، ويمسح هو الرمز أو يقرأ الملف.</li><li>يتأكّد من اسمه ويؤكّد.</li></ol>
+          ${WAYS}<button class="ob" id="offOk">تمّ</button>`);
+        $('#offX').onclick = close; $('#offOk').onclick = openLot;
+        bindWays('pack', q.text);
+      } catch (e) { errBox(msgOf(e)); setTimeout(() => lotScan(p), 2500); }
+    };
+    widgets.push(QRUI.scanner($('#offScan'), done, {}));
+    $('#offFile').onclick = () => fileInput(done);
+  }
+  // the new person: shows his request to the head, then reads the package and confirms who he is
+  function scanPack() {
+    show(`<h2>2 — استلام الحزمة</h2><p>وجّه الكاميرا نحو الرمز على هاتف منسّقك حتى يكتمل الشريط.</p><div id="offScan"></div>
+      <div id="offErr" class="err" style="display:none"></div><button class="ob l" id="offFile">قراءة ملف بدلاً من ذلك</button><button class="ob l" id="offBack">رجوع</button>`);
+    const done = async (text) => {
+      try {
+        const who = await rpc('packOpen', text);
+        stopWidgets();
+        show(`<h2>تأكيد التسجيل</h2><p style="margin:6px 0">سيُسجَّل هذا الهاتف باسم:</p><p style="font-size:18px;font-weight:800;margin:6px 0">${esc(who.name)}</p><p style="color:#475569;font-size:13px">${esc(who.role || '')}</p>
+          <div id="offErr" class="err" style="display:none"></div><button class="ob" id="offYes">تأكيد</button><button class="ob l" id="offNo">إلغاء</button>`);
+        $('#offYes').onclick = async () => { try { const r = await rpc('enrollPack', text); if (r.mustUpgradeSecret) changeSecret(true); else finishEnroll(); } catch (e) { errBox(msgOf(e)); } };
+        $('#offNo').onclick = scanPack;
+      } catch (e) { errBox(msgOf(e)); setTimeout(scanPack, 2500); }
+    };
+    widgets.push(QRUI.scanner($('#offScan'), done, { allowSingle: false }));
+    $('#offFile').onclick = () => fileInput(done);
+    $('#offBack').onclick = async () => showJoin(await rpc('joinText'));
+  }
   async function openCarried() {
     let cr; try { cr = await rpc('carriedReplies'); } catch (e) { return alert(msgOf(e)); }
     const d = (t) => t ? new Date(t).toISOString().slice(0, 10) : '—';
@@ -750,6 +824,7 @@ const itipO = (t) => '<span class="itipo"><span role="button" tabindex="0" aria-
       if (window.Update && Update.looksLike(text)) return updateDone(text);   // v1.28.0: an update sent alone
       let kind;
       try { kind = (await rpc('classify', text)).kind; } catch (e) { errBox(msgOf(e)); return setTimeout(receive, 2500); }
+      if (kind === 'lot') return lotDone(text);
       return kind === 'collect' ? collectDone(text) : replyDone(text);
     };
     widgets.push(QRUI.scanner($('#offScan'), done, { allowSingle: false }));
@@ -839,7 +914,7 @@ const itipO = (t) => '<span class="itipo"><span role="button" tabindex="0" aria-
       try { spotDone(await rpc('spotFinish', t)); }
       catch (e) {
         if (e.code === 'SPOT_UNKNOWN') {
-          show(steps(2, T_STEPS) + '<h2>تعذر التحقق من الجواب على هاتفك</h2><div class="warn">هاتفك لا يعرف هاتف هذا المدير بعد (يعرفه بعد أخذ التحيينات). لا شيء ضاع: هاتف المدير يحتفظ بقراره ويرسله إلى المحطة، وتصلك النتيجة مع التحيينات القادمة.</div><button class="ob" id="spOk">حسناً</button>');
+          show(steps(2, T_STEPS) + '<h2>تعذر التحقق من الجواب على هاتفك</h2><div class="warn">هاتفك لا يعرف هاتف هذا المدير بعد (يعرفه بعد أخذ التحيينات). لا شيء ضاع: هاتف المدير يحتفظ بقراره ويرسله إلى الإدارة، وتصلك النتيجة مع التحيينات القادمة.</div><button class="ob" id="spOk">حسناً</button>');
           $('#spOk').onclick = async () => { try { await rpc('spotCancel'); } catch (x) { /* none */ } close(); };
           return;
         }
@@ -856,7 +931,7 @@ const itipO = (t) => '<span class="itipo"><span role="button" tabindex="0" aria-
     show(steps(4, T_STEPS) + '<div class="big" style="color:' + (yes ? '#047857' : '#b91c1c') + '">' + (yes ? '✓' : '✕') + '</div>' +
       '<h2 style="text-align:center">' + (yes ? 'تمّ: وافق ' + esc(r.by) : 'رفض ' + esc(r.by) + ' الطلب') + '</h2>' +
       (yes ? '<p style="text-align:center">' + (r.kind === 'name' && !r.finalName ? 'اعتُمد الاسم المقترح.' : what) + '</p>' : (r.note ? '<div class="sum">ملاحظة المدير: ' + esc(r.note) + '</div>' : '')) +
-      '<div class="note">تتأكد المحطة من القرار مع التحيينات القادمة. يمكن للمدير الآن أن يضغط «إنهاء» على هاتفه.</div><button class="ob" id="spOk">إنهاء</button>');
+      '<div class="note">تتأكد الإدارة من القرار مع التحيينات القادمة. يمكن للمدير الآن أن يضغط «إنهاء» على هاتفه.</div><button class="ob" id="spOk">إنهاء</button>');
     $('#spOk').onclick = backToApp;
   }
 
@@ -892,7 +967,7 @@ const itipO = (t) => '<span class="itipo"><span role="button" tabindex="0" aria-
   function t4Answer(r, decision) {
     show(steps(3, D_STEPS) + '<h2>' + (decision === 'approve' ? 'وافقت' : 'رفضت') + ': اعرض هذا الرمز على المدرس</h2><div id="offQR"></div>' +
       '<div class="wait">⏳ انتظر حتى تظهر «تمّ» على هاتف المدرس، ثم اضغط «إنهاء».</div>' +
-      '<div class="note">قرارك محفوظ على هاتفك ويصل إلى المحطة مع المزامنة القادمة، حتى لو لم يمسح المدرس هذا الرمز.</div><button class="ob" id="spOk">إنهاء</button>');
+      '<div class="note">قرارك محفوظ على هاتفك ويصل إلى الإدارة مع المزامنة القادمة، حتى لو لم يمسح المدرس هذا الرمز.</div><button class="ob" id="spOk">إنهاء</button>');
     qrBox(r.text);
     $('#spOk').onclick = backToApp;
   }
@@ -941,7 +1016,7 @@ const itipO = (t) => '<span class="itipo"><span role="button" tabindex="0" aria-
           <small>${esc(e.date)} — ${evWhere(e)}</small>
           <small>الحاضرون: ${c.present} — شاركوا: ${c.part} — غير مسجلين من قبل: ${c.newcomers} — الضيوف: ${e.guests || 0}</small></button>`; }).join('')
         : '<div class="note">لا حضور مسجَّل بعد. افتح «الأنشطة السنوية» واختر النشاط.</div>'}
-      <p style="font-size:11.5px;color:#64748b">الأعداد من المحطة حسب آخر تحيين، وتشمل ما سجّله الجميع.</p>`);
+      <p style="font-size:11.5px;color:#64748b">الأعداد من الإدارة حسب آخر تحيين، وتشمل ما سجّله الجميع.</p>`);
     $('#offX').onclick = close;
     document.querySelectorAll('#offLayer .evc').forEach((b) => { b.onclick = () => openEvent(r.events[+b.dataset.i].id); });
   }
@@ -1151,7 +1226,7 @@ const itipO = (t) => '<span class="itipo"><span role="button" tabindex="0" aria-
       <label>الموازنة (د)</label><input id="plB" type="number" min="0" dir="ltr" value="${esc(x.budget || '')}">
       <label>ملاحظات</label><input id="plN" maxlength="300" value="${esc(x.notes)}">
       ${it ? '' : `<label>التكرار</label><select id="plR"><option value="">مرة واحدة</option><option value="week">كل أسبوع</option><option value="2weeks">كل أسبوعين</option><option value="month">كل شهر</option></select><div id="plRu" style="display:none"><label>حتى</label><input id="plU" type="date" dir="ltr" value="${esc(init.today.slice(0, 4))}-12-31"></div>`}
-      <p style="font-size:11.5px;color:#64748b">تختار المحطة الصفوف حسب المقرات والفئة والمستويات.</p>
+      <p style="font-size:11.5px;color:#64748b">تختار الإدارة الصفوف حسب المقرات والفئة والمستويات.</p>
       <div id="offErr" class="err" style="display:none"></div>
       <button class="ob" id="plGo">${it ? 'حفظ' : 'إضافة'}</button><button class="ob l" id="plBack">رجوع</button>`);
     $('#offX').onclick = close; $('#plBack').onclick = () => drawPlan();
@@ -1204,7 +1279,7 @@ const itipO = (t) => '<span class="itipo"><span role="button" tabindex="0" aria-
     const few = (l) => l.slice(0, 3).join('، ') + (l.length > 3 ? '…' : '');
     if (a.kind === 'collect') return { t: 'استلم تحيينات فريقك', s: 'بقي ' + a.people.length + ': ' + few(a.people), b: 'استلام' };
     if (a.kind === 'give') return { t: 'حان وقت إرسال التحيينات', s: a.approvals ? 'لديك ' + a.approvals + ' طلبات تنتظر موافقة الإدارة.' : '', b: 'إرسال' };   // v1.46.2: the title alone
-    if (a.kind === 'station') return { t: 'موعد المحطة', s: (a.carrying ? 'معك تحيينات ' + a.carrying + ' من فريقك. ' : '') + 'أرِ المحطة رمزك، ثم امسح رمزها.', b: 'إرسال' };
+    if (a.kind === 'station') return { t: 'موعد المزامنة', s: (a.carrying ? 'معك تحيينات ' + a.carrying + ' من فريقك. ' : '') + 'أرسل تحييناتك إلى الإدارة.', b: 'إرسال' };
     if (a.kind === 'handBack') return { t: 'أرسل الردود إلى فريقك', s: few(a.people) + ' — عن بعد أو وجهاً لوجه.', b: 'تسليم' };
     return null;
   }
@@ -1334,7 +1409,7 @@ const itipO = (t) => '<span class="itipo"><span role="button" tabindex="0" aria-
   window.WaslFreshBanner = freshBanner;
 
   // ---------------------------------------------------------------- v1.18.3: the account sheet (tap the icon next to the name)
-  const APP_VERSION = '1.51.7-202612231719';
+  const APP_VERSION = '1.53.1-202612241033';
   const FB_EVERY = 14 * 86400e3;   // the question comes back every 2 weeks
   const fbKey = () => 'fbLast:' + String((typeof AppState !== 'undefined' && AppState.currentUser && AppState.currentUser.email) || '').toLowerCase();
   const fbDue = () => { const t = Number(localStorage.getItem(fbKey()) || 0); return Date.now() - t >= FB_EVERY; };

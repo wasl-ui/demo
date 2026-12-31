@@ -133,11 +133,23 @@
     const n = ((h[0] << 24) | (h[1] << 16) | (h[2] << 8) | h[3]) >>> 0;
     return String(n % 1000000).padStart(6, '0').replace(/(\d{3})(\d{3})/, '$1 $2');
   }
+
+  // ---- v1.52.0: invitation. The code (a short public reference + 6 secret digits) never travels: the phone signs its
+  // join request with a key derived from the secret (HMAC), the station checks it. PBKDF2 makes each guess slow.
+  const INVITE_ITERATIONS = 200000;
+  async function inviteKey(ref, secret) {
+    const base = await subtle.importKey('raw', utf8('wasl-invite|' + String(ref) + '|' + String(secret)), 'PBKDF2', false, ['deriveBits']);
+    return new Uint8Array(await subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: utf8('wasl-invite-salt|' + String(ref)), iterations: INVITE_ITERATIONS }, base, 256));
+  }
+  async function hmac(keyBytes, text) {
+    const k = await subtle.importKey('raw', keyBytes, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+    return b64u(new Uint8Array(await subtle.sign('HMAC', k, utf8(String(text)))));
+  }
   async function keyId(pub) { return b64u((await sha256(utf8(pub))).slice(0, 9)); }
 
   return {
     PBKDF2_ITERATIONS, b64u, unb64u, utf8, fromUtf8, rand, sha256, eqBytes, gzip, gunzip,
     generateIdentity, importSignPriv, importEcdhPriv, checkPub, sign, verify, seal, open,
-    newDataKey, exportKeyRaw, importDataKey, passKey, encrypt, decrypt, wrapDataKey, unwrapDataKey, pairingCode, keyId
+    newDataKey, exportKeyRaw, importDataKey, passKey, encrypt, decrypt, wrapDataKey, unwrapDataKey, pairingCode, keyId, inviteKey, hmac, INVITE_ITERATIONS
   };
 });

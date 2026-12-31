@@ -7,7 +7,7 @@
 'use strict';
 importScripts('./js/crypto.js', './js/release.js');
 const RELEASE_PUB = 'BEyl9IUtcV7H5kACiLQLFBqblAml5k17OBgmt2mMKL6YsrbxV_xI1RGNeX0C64QIoCSK93aZ0ZgLlCulUDWfUCs';
-const VERSION = '1.51.7-202612231719';
+const VERSION = '1.53.1-202612241033';
 const CACHE = 'alasala-app-' + VERSION;
 // v1.28.0: a version can also arrive inside a reply (not from the site). The newest installed version is the «active» one,
 // written in a small cache of its own; a version that never starts is dropped by itself after three tries.

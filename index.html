@@ -372,7 +372,7 @@
                 <div class="w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 transition-all" style="background:#3f6212;color:#fff"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/></svg></div>
                 <div>
                   <h3 class="text-base font-extrabold text-slate-900 group-hover:text-olive-800 transition-colors">متابعة دروسي</h3>
-                  <p id="dashCoursesCountText" class="text-xs text-slate-500 font-semibold mt-0.5 num-font">0 درس مسند</p>
+                  <p id="dashCoursesCountText" class="text-xs text-slate-500 font-semibold mt-0.5 num-font">عدد الدروس: 0</p>
                 </div>
               </div>
               <button type="button" onclick="event.stopPropagation(); openCreateCourseModal();" class="py-1.5 px-3 bg-olive-100 hover:bg-olive-700 text-olive-900 hover:text-white rounded-xl text-xs font-bold transition-all flex items-center gap-1 shadow-xs cursor-pointer">
@@ -423,15 +423,7 @@
         <!-- WORKSPACE B: Supervision Portal -->
         <div id="workspaceSupervision" class="hidden space-y-4">
           <div id="supOverview" class="space-y-3"></div>
-          <div class="p-4 bg-olive-50 border border-olive-200 rounded-2xl space-y-2">
-            <div class="flex items-center justify-between">
-              <h3 class="text-sm font-extrabold text-olive-900">دروس تحت إشرافك</h3>
-              <span id="supervisedTeachersCountBadge" class="text-xs font-bold px-2.5 py-0.5 bg-olive-200 text-olive-900 rounded-full num-font">0 مدرس</span>
-            </div>
-            <p class="text-xs text-olive-700 leading-relaxed"><span class="itip"><span role="button" tabindex="0" onclick="itipToggle(this, event)" onkeydown="itipKey(this, event)" aria-label="معلومة">ⓘ</span><span class="itip-t hidden">يمكنك متابعة جدول دروس كل مدرس، الاطلاع على قوائم طلابهم، والتأكد من تسجيل الحضور الأسبوعي.</span></span></p>
-          </div>
-
-          <!-- طلبات الدروس (نسخة تبويب المتابعة) -->
+<!-- طلبات الدروس (نسخة تبويب المتابعة) -->
             <button id="dashRequestsBtn2" onclick="openRequestsView()" class="w-full p-4 glass-card rounded-3xl hover:border-sky-500 active:scale-[0.98] transition-all flex items-center justify-between text-right relative group cursor-pointer">
               <div class="flex items-center gap-3.5">
                 <div class="relative w-12 h-12 rounded-2xl flex items-center justify-center shrink-0" style="background:#0284c7;color:#fff">
@@ -1842,7 +1834,7 @@
     }
 
     function updateDashboardCounts() {
-      setText('dashCoursesCountText', `${ownCourses().length} درس مسند`);
+      setText('dashCoursesCountText', `عدد الدروس: ${ownCourses().length}`);
     }
 
     function setupDashboardAfterLogin() {
@@ -2956,7 +2948,7 @@
       let box = card.querySelector('.pubDropBox');
       if (box) { box.remove(); return; }
       box = document.createElement('div'); box.className = 'pubDropBox rounded-xl border border-red-200 bg-red-50 p-2 space-y-1.5';
-      box.innerHTML = `<p class="text-[11px] font-extrabold text-red-800">سبب الانقطاع (يعود إلى القائمة إذا غاب ${sessionsHtml(AppState.fuDropAgain || 5)} أخرى)</p><div class="flex flex-wrap gap-1.5">` +
+      box.innerHTML = `<p class="text-[11px] font-extrabold text-red-800">سبب الانقطاع</p><div class="flex flex-wrap gap-1.5">` +
         FU_DROP_WHY.map(w => `<button type="button" class="px-2.5 py-1.5 rounded-lg bg-white border border-red-200 text-[11px] font-extrabold text-red-800 cursor-pointer">${escapeHtml(w)}</button>`).join('') + '</div>';
       box.querySelectorAll('button').forEach(b => { b.onclick = () => pubFollow(id, 'انقطع', btn, b.textContent); });
       card.appendChild(box);
@@ -3273,7 +3265,7 @@
       else if (typed) {
         const hits = f.hits.filter(x => !sel.has(x.id));
         sug = hits.length ? `<div class="rounded-xl border border-[#cdd1fb] bg-[#f2f3fe] divide-y divide-[#cdd1fb] overflow-hidden">${hits.map(x => `<button type="button" data-action="mj-add" data-id="${escapeHtml(x.id)}" class="w-full text-right px-3 py-2.5 text-sm font-bold text-[#3e4594] cursor-pointer hover:bg-white">${escapeHtml(x.name)}</button>`).join('')}</div>`
-          : '<p class="text-[11px] text-slate-500 px-1">لا يوجد فرد بهذا الاسم في المستوى 7</p>';
+          : '<p class="text-[11px] text-slate-500 px-1">غير موجود في قائمة البحث</p>';
       }
       document.getElementById('mjSuggest').innerHTML = sug;
       document.getElementById('mjChips').innerHTML = f.participants.length
@@ -4140,7 +4132,20 @@
           </div></div>`;
       }
       if (AppState.currentUser.accessTier === 'T4') html += `<div class="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-600">${['T4', 'T3', 'T2', 'T1'].filter(t => byTier[t]).map(t => `<span class="px-2 py-1 bg-white border border-slate-200 rounded-lg"><span dir="ltr" class="num-font font-bold">${t}</span> <span class="num-font">${byTier[t]}</span></span>`).join('')}</div>`;
-      box.innerHTML = html;
+      // v1.51.10: the indicators are folded away until the person asks for them; the (i) explains the screen
+      const open = !!AppState.supStatsOpen;
+      box.innerHTML = `<div class="flex items-center justify-between gap-2 flex-wrap">
+          <button type="button" id="supStatsBtn" onclick="supStatsToggle()" aria-expanded="${open}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white text-xs font-extrabold cursor-pointer" style="color:var(--th-text);border:1px solid #d8cfbb">ملخص<svg id="supStatsChev" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="transition:transform .2s;transform:rotate(${open ? 180 : 0}deg)"><path d="M6 9l6 6 6-6"/></svg></button>
+          <span class="text-xs text-slate-500"><span class="itip"><span role="button" tabindex="0" onclick="itipToggle(this, event)" onkeydown="itipKey(this, event)" aria-label="معلومة">ⓘ</span><span class="itip-t hidden">يمكنك متابعة جدول دروس كل مدرس، الاطلاع على قوائم طلابهم، والتأكد من تسجيل الحضور الأسبوعي. «متوسط الغياب» هو معدّل غياب طلاب الدرس في آخر 8 حصص مسجّلة.</span></span></span>
+        </div>
+        <div id="supStatsBody" class="space-y-3 ${open ? '' : 'hidden'}">${html}</div>`;
+    }
+    function supStatsToggle() {
+      AppState.supStatsOpen = !AppState.supStatsOpen;
+      const b = document.getElementById('supStatsBody'), c = document.getElementById('supStatsChev'), t = document.getElementById('supStatsBtn');
+      if (b) b.classList.toggle('hidden', !AppState.supStatsOpen);
+      if (c) c.style.transform = 'rotate(' + (AppState.supStatsOpen ? 180 : 0) + 'deg)';
+      if (t) t.setAttribute('aria-expanded', String(!!AppState.supStatsOpen));
     }
 
     function setupSupervisionPortal() {
@@ -4171,7 +4176,7 @@
 
       teachersMap.forEach((coursesList, teacherName) => {
         const teacherCard = document.createElement('div');
-        teacherCard.className = "p-4 glass-card rounded-2xl space-y-3";
+        teacherCard.className = "p-4 glass-card rounded-2xl space-y-3"; teacherCard.style.border = "1px solid #e6dfcf";
 
         const hasUpdatedThisWeek = coursesList.some(c => {
           return AppState.attendance.some(a => sameCode(a.courseCode, c.code) && isCurrentWeek(a.date));
@@ -4181,9 +4186,9 @@
           <div class="flex items-center justify-between border-b pb-2">
             <div>
               <h4 class="text-sm font-bold text-slate-900">${escapeHtml(teacherName)}${tierChip((coursesList[0] || {}).teacherTier)}</h4>
-              <span class="text-[11px] text-slate-500">${coursesList.length} دروس مسندة</span>
+              <span class="text-[11px] text-slate-500">عدد الدروس: <span class="num-font">${coursesList.length}</span></span>
             </div>
-            <span class="px-2.5 py-1 rounded-lg text-xs font-bold ${hasUpdatedThisWeek ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
+            <span class="px-2.5 py-1 rounded-lg text-xs font-bold " style="${hasUpdatedThisWeek ? 'background:#f1ebdc;color:#5b4a22' : 'background:#fbe9c6;color:#8a5a0b'}">
               ${hasUpdatedThisWeek ? '✓ محيّن هذا الأسبوع' : '⚠️ لم يحيّن هذا الأسبوع'}
             </span>
           </div>
@@ -4216,18 +4221,19 @@
       const S = supCourseStats(c);
       const bar = S.pct === null
         ? `<div class="text-[10.5px] text-slate-400">${S.topic ? 'آخر باب: ' + escapeHtml(S.topic) : 'لم يُسجَّل باب بعد'}</div>`
-        : `<div class="flex items-center gap-2"><div class="flex-1 h-2.5 rounded-full bg-slate-200 overflow-hidden"><div class="h-full rounded-full bg-olive-700" style="width:${Math.max(3, S.pct)}%"></div></div><span class="num-font text-[11px] font-black text-olive-900">${S.pct}%</span></div>
+        : `<div class="flex items-center gap-2"><div class="flex-1 h-2.5 rounded-full bg-slate-200 overflow-hidden"><div class="h-full rounded-full" style="width:${Math.max(3, S.pct)}%;background:var(--th-b,#c08a2e)"></div></div><span class="num-font text-[11px] font-black" style="color:var(--th-text)">${S.pct}%</span></div>
            <div class="text-[10.5px] text-slate-500 mt-0.5 truncate">${escapeHtml(S.topic)}</div>`;
-      const absCls = S.absPct === null ? 'bg-slate-100 text-slate-500' : S.absPct < 20 ? 'bg-emerald-100 text-emerald-800' : S.absPct < 35 ? 'bg-amber-100 text-amber-800' : 'bg-red-100 text-red-800';
-      return `<div class="p-2.5 bg-slate-50 rounded-xl text-xs space-y-2">
+      const absCls = S.absPct === null ? 'bg-slate-100 text-slate-500' : S.absPct < 20 ? '' : S.absPct < 35 ? '' : 'bg-red-100 text-red-800';   // v1.51.9: colour only when it means something
+      const absSty = S.absPct === null ? '' : S.absPct < 20 ? ' style="background:#f1ebdc;color:#5b4a22"' : S.absPct < 35 ? ' style="background:#fbe9c6;color:#8a5a0b"' : '';   // amber is a fixed colour (never themed)
+      return `<div class="p-2.5 rounded-xl text-xs space-y-2" style="background:#faf7f0">
         <div class="flex items-center justify-between gap-2">
           <div class="min-w-0"><strong class="text-slate-900">${escapeHtml(c.book)}</strong>
             <span class="text-slate-500 mr-2">${escapeHtml(c.day || '')} ${escapeHtml(c.timing || '')}</span> ${courseStatusBadge(c)}</div>
-          <button data-action="open-course-students" data-code="${escapeHtml(c.code)}" class="shrink-0 px-2.5 py-1 bg-olive-100 hover:bg-olive-700 hover:text-white text-olive-900 font-bold rounded-lg transition-all cursor-pointer">عرض الطلاب</button>
+          <button data-action="open-course-students" data-code="${escapeHtml(c.code)}" class="shrink-0 px-2.5 py-1 bg-white font-bold rounded-lg transition-all cursor-pointer" style="color:var(--th-text);border:1px solid #d8cfbb">عرض الطلاب</button>
         </div>
         <div>${bar}</div>
         <div class="flex items-center justify-between gap-2">
-          <span class="px-2 py-0.5 rounded-lg font-bold text-[11px] ${absCls}">الغياب ${S.absPct === null ? '—' : '<span dir="ltr" class="num-font inline-block">' + S.absPct + '%</span>'}</span>
+          <span class="px-2 py-0.5 rounded-lg font-bold text-[11px] ${absCls}"${absSty}>متوسط الغياب: ${S.absPct === null ? '—' : '<span dir="ltr" class="num-font inline-block">' + S.absPct + '%</span>'}</span>
           <span class="text-[10.5px] text-slate-500">${S.lastDate ? 'آخر حضور مسجّل: <span class="num-font">' + escapeHtml(S.lastDate) + '</span>' : 'لم يُسجَّل حضور بعد'}</span>
         </div>
       </div>`;
@@ -4357,6 +4363,7 @@
         studentId: st.id,
         studentName: st.name,
         phone: st.phone,
+        city: st.city || '',
         status: 'حاضر',
         value: 1
       }));
@@ -4398,7 +4405,7 @@
             <div class="w-8 h-8 rounded-xl flex items-center justify-center font-bold text-xs ${isPresent ? 'pres-soft' : 'bg-red-100 text-red-800'}">${idx + 1}</div>
             <div>
               <h4 class="text-xs font-bold text-slate-900">${escapeHtml(item.studentName)}</h4>
-              ${item.phone ? `<span class="text-[11px] text-slate-500 num-font">${escapeHtml(item.phone)}</span>` : ''}
+              ${(item.phone || item.city) ? `<span class="text-[11px] text-slate-500">${item.phone ? '<span class="num-font">' + escapeHtml(item.phone) + '</span>' : ''}${item.phone && item.city ? ' · ' : ''}${escapeHtml(item.city || '')}</span>` : ''}
             </div>
           </div>
           <div class="flex flex-col items-end gap-1.5">
@@ -4432,12 +4439,15 @@
       const code = AppState.selectedCourseForAtt ? AppState.selectedCourseForAtt.code : '';
       const canMove = !!(AppState.selectedCourseForAtt && AppState.selectedCourseForAtt.isOwnCourse) && ownCourses().length >= 2;
       const id = escapeHtml(item.studentId || ''), c = escapeHtml(code);
-      const row = (act, cls, txt) => `<button type="button" data-action="${act}" data-id="${id}" data-code="${c}" class="w-full text-start px-3 py-2.5 rounded-xl text-xs font-extrabold cursor-pointer ${cls}">${txt}</button>`;
+      // v1.51.8: three real buttons (outline, icon, arrow, one tint each) so it is plain that they can be tapped
+      const IC = { 'edit-student': '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>', 'move-student': '<path d="M7 7h13l-3-3M17 17H4l3 3"/>', 'request-delete': '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5M17 11h5"/>' };
+      const TINT = { 'text-olive-800': 'color:#1e5a44;background:#eef6f1;border:1px solid #9fc9b3', 'text-indigo-800': 'color:#3e4594;background:#f1f3fc;border:1px solid #b9c3ea', 'text-red-700': 'color:#b3261e;background:#fdf0ef;border:1px solid #efb1ac' };
+      const row = (act, cls, txt) => `<button type="button" data-action="${act}" data-id="${id}" data-code="${c}" class="w-full rounded-xl text-xs font-extrabold cursor-pointer" style="display:flex;align-items:center;gap:8px;padding:10px 11px;text-align:start;${TINT[cls] || ''}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[act] || ''}</svg><span style="flex:1">${txt}</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>`;
       const del = pendingDeletionFor(item.studentId, code)
         ? '<div class="px-3 py-2 text-[11px] font-bold text-amber-700">⏳ طلب الإزالة من الدرس قيد المراجعة</div>'
         : row('request-delete', 'text-red-700', 'طلب إزالة الطالب من هذا الدرس');
       const m = document.createElement('div');
-      m.className = 'attMgmtMenu rounded-2xl border border-slate-200 bg-white p-1.5 space-y-0.5';
+      m.className = 'attMgmtMenu rounded-2xl border border-slate-200 bg-white p-2 space-y-1.5';
       m.innerHTML = item.studentId
         ? row('edit-student', 'text-olive-800', 'تحيين معطيات الطالب') + (canMove ? row('move-student', 'text-indigo-800', 'نقل إلى درس آخر') : '') + del
         : '<div class="px-3 py-2 text-[11px] text-slate-400">بدون معرف</div>';
@@ -4941,7 +4951,7 @@
       box.style.cssText = 'position:fixed;inset:0;z-index:104;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;padding:20px';
       box.innerHTML = '<div style="background:#fff;border-radius:22px;padding:18px;max-width:380px;width:100%;font-family:Tajawal,sans-serif;max-height:80vh;overflow:auto">' +
         '<div style="font:800 17px Tajawal,sans-serif;color:#0f172a">طلبات تنتظر متابعتك اليوم (' + due.length + ')</div>' +
-        '<p style="font-size:13px;color:#475569;margin:6px 0 10px;line-height:1.7">تواصل مباشرة مع المدرس على واتساب. تبقى الطلبات هنا حتى تسمّي المدرس، وتعود إذا لم تجد المحطة الطالب في أي درس.</p>' +
+        '<p style="font-size:13px;color:#475569;margin:6px 0 10px;line-height:1.7">يرجى التواصل مباشرة مع المدرس، حتى نتأكد من أن طلب الدرس هذا قد تم الاعتناء به.</p>' +
         due.slice(0, 8).map((r) => '<button type="button" data-rq="' + escapeHtml(r.id) + '" style="display:block;width:100%;text-align:right;margin-bottom:6px;padding:10px 12px;border:1px solid ' + (r.flag ? '#fca5a5' : '#e2e8f0') + ';border-radius:12px;background:' + (r.flag ? '#fef2f2' : '#f8fafc') + ';font:700 14px Tajawal,sans-serif;cursor:pointer">' + escapeHtml(r.name) + '<small style="display:block;font-weight:500;color:#64748b">' + escapeHtml(r.flag || rqDaysText(r.daysOpen)) + '</small></button>').join('') +
         '<div style="display:flex;gap:8px;margin-top:8px"><button type="button" id="rqDailyGo" style="flex:1;padding:11px;border:0;border-radius:12px;background:#0284c7;color:#fff;font:800 14px Tajawal,sans-serif;cursor:pointer">فتح القائمة</button><button type="button" id="rqDailyLater" style="padding:11px 14px;border:1px solid #cbd5e1;border-radius:12px;background:#fff;font:700 14px Tajawal,sans-serif;cursor:pointer">لاحقاً</button></div></div>';
       document.body.appendChild(box);
@@ -5299,7 +5309,7 @@
     // the button on the request page: opens the check-then-send screen
     function rqWaButton(r) {
       if (!r || !r.assignee || !r.open) return '';
-      if (!rqWaUrl(r)) return `<p class="text-[11px] font-bold text-amber-700 px-1">لا رقم هاتف مسجّل للمدرس ${escapeHtml(r.assignee)}: تسجّله المحطة.</p>`;
+      if (!rqWaUrl(r)) return `<p class="text-[11px] font-bold text-amber-700 px-1">لا رقم هاتف مسجّل للمدرس ${escapeHtml(r.assignee)}: تضيفه الإدارة.</p>`;
       return `<button type="button" onclick="rqWaConfirm('${escapeHtml(r.id)}')" class="flex items-center justify-center gap-2 w-full py-3 bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold rounded-xl text-sm cursor-pointer">${WA_ICON}<span>إرسال الطلب إلى ${escapeHtml(r.assignee)}</span></button>`;
     }
     // the teacher gets the request only after the sender has read the data once more
@@ -5473,10 +5483,11 @@
     // v1.21.9: notes of a lesson: history read-only (bullets), a new note added below; kept forever
     const NOTES = {};
     function notesCard(id, kind, key, dateFn) {
-      NOTES[id] = { kind, key, dateFn: dateFn || (() => isoLocal(new Date())), list: null };
+      NOTES[id] = { kind, key, dateFn: dateFn || (() => isoLocal(new Date())), list: null, del: false, mark: {}, ask: false };
       return `<div class="bg-white rounded-2xl border border-slate-200 p-3 space-y-2" data-notes="${id}">
-        <div class="flex items-center justify-between"><h3 class="text-[13px] font-extrabold text-slate-700">الملاحظات</h3><span id="${id}N" class="text-[10px] text-slate-400 num-font"></span></div>
+        <div class="flex items-center justify-between"><h3 class="text-[13px] font-extrabold text-slate-700">الملاحظات</h3><button type="button" id="${id}N" onclick="notesDelToggle('${id}')" class="hidden rounded-lg text-[11px] font-extrabold cursor-pointer" style="padding:3px 9px;color:#b3261e;border:1px solid #efb1ac;background:#fdf0ef">حذف</button></div>
         <div id="${id}H" class="max-h-44 overflow-y-auto text-[13px] leading-relaxed text-slate-700 select-text cursor-default"><span class="text-slate-400 text-xs">…</span></div>
+        <div id="${id}D" class="space-y-2"></div>
         <div class="flex gap-2 items-end">
           <textarea id="${id}T" rows="1" placeholder="ملاحظة جديدة…" class="flex-1 min-w-0 resize-none px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-[13px] leading-relaxed focus:outline-none focus:ring-2 focus:ring-olive-600" style="max-height:140px"
             onfocus="notesFocus(this)" oninput="notesGrow(this)" onkeydown="notesKey(event,this)"></textarea>
@@ -5495,11 +5506,45 @@
     function notesDraw(id) {
       const N = NOTES[id], h = document.getElementById(id + 'H'); if (!N || !h) return;
       const list = N.list || [];
-      document.getElementById(id + 'N').textContent = list.length ? list.length + ' ملاحظة' : '';
-      if (!list.length) { h.innerHTML = '<span class="text-slate-400 text-xs">لا ملاحظات بعد.</span>'; return; }
+      const btn = document.getElementById(id + 'N'), bar = document.getElementById(id + 'D');
+      if (!list.length) N.del = false;
+      if (btn) { btn.classList.toggle('hidden', !list.length || N.del); }
+      if (!list.length) { h.innerHTML = '<span class="text-slate-400 text-xs">لا ملاحظات بعد.</span>'; if (bar) bar.innerHTML = ''; return; }
       const short = (d) => { const m = String(d || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[3] + '/' + m[2] : String(d || ''); };
-      h.innerHTML = list.map(n => `<div class="py-1.5 border-b border-slate-100 last:border-0" title="${escapeHtml(n.by || '')}">${String(n.text || '').split('\n').map(l => '<div style="display:flex;gap:6px"><span style="color:#047857;font-weight:800">•</span><span>' + escapeHtml(l) + '</span></div>').join('')}<div style="font-size:9.5px;color:#cbd5e1;margin-top:1px" class="num-font">${escapeHtml(short(n.date))}</div></div>`).join('');
-      h.scrollTop = h.scrollHeight;
+      h.innerHTML = list.map((n, i) => {
+        const on = !!N.mark[i];
+        const x = N.del ? `<button type="button" onclick="notesMark('${id}',${i})" aria-label="حذف" class="shrink-0 cursor-pointer" style="width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:1px solid #b3261e;${on ? 'background:#b3261e;color:#fff' : 'background:#fdf0ef;color:#b3261e'}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>` : '';
+        const body = `<div style="flex:1;min-width:0;${on ? 'text-decoration:line-through;opacity:.5' : ''}">${String(n.text || '').split('\n').map(l => '<div style="display:flex;gap:6px"><span style="color:#047857;font-weight:800">•</span><span>' + escapeHtml(l) + '</span></div>').join('')}<div style="font-size:9.5px;color:#cbd5e1;margin-top:1px" class="num-font">${escapeHtml(short(n.date))}</div></div>`;
+        return `<div class="py-1.5 border-b border-slate-100 last:border-0" style="display:flex;align-items:flex-start;gap:8px" title="${escapeHtml(n.by || '')}">${x}${body}</div>`;
+      }).join('');
+      if (!N.del) h.scrollTop = h.scrollHeight;
+      if (bar) {
+        const k = Object.keys(N.mark).length;
+        bar.innerHTML = !N.del ? '' : N.ask
+          ? `<p class="text-xs font-extrabold text-center" style="color:#b3261e">حذف ${k} ${k === 1 ? 'ملاحظة' : 'ملاحظات'} نهائيًا؟</p><div class="flex gap-2"><button type="button" onclick="notesDelGo('${id}')" class="flex-1 py-2 rounded-xl text-xs font-extrabold text-white cursor-pointer" style="background:#b3261e">نعم، احذف</button><button type="button" onclick="notesDelAsk('${id}',false)" class="px-4 py-2 rounded-xl text-xs font-extrabold cursor-pointer" style="border:1px solid #cbd5e1;color:#475569;background:#fff">رجوع</button></div>`
+          : `<div class="flex gap-2"><button type="button" onclick="notesDelAsk('${id}',true)" class="flex-1 py-2 rounded-xl text-xs font-extrabold text-white cursor-pointer" style="background:${k ? '#1e5a44' : '#94a3b8'}">حفظ التعديلات</button><button type="button" onclick="notesDelToggle('${id}')" class="px-4 py-2 rounded-xl text-xs font-extrabold cursor-pointer" style="border:1px solid #cbd5e1;color:#475569;background:#fff">إلغاء</button></div>`;
+      }
+    }
+    function notesDelToggle(id) { const N = NOTES[id]; if (!N) return; N.del = !N.del; N.mark = {}; N.ask = false; notesDraw(id); }
+    function notesMark(id, i) { const N = NOTES[id]; if (!N) return; if (N.mark[i]) delete N.mark[i]; else N.mark[i] = true; notesDraw(id); }
+    function notesDelAsk(id, on) {
+      const N = NOTES[id]; if (!N) return;
+      if (on && !Object.keys(N.mark).length) { showToast('اضغط ✕ أمام الملاحظة التي تريد حذفها', 'error'); return; }
+      N.ask = !!on; notesDraw(id);
+    }
+    async function notesDelGo(id) {
+      const N = NOTES[id]; if (!N) return;
+      const items = Object.keys(N.mark).map(i => (N.list || [])[+i]).filter(Boolean).map(n => ({ date: n.date, text: n.text, at: n.at }));
+      if (!items.length) return;
+      try {
+        const r = await callBackend({ action: 'noteDelete', kind: N.kind, key: N.key, items });
+        if (r && r.success) {
+          const gone = new Set(Object.keys(N.mark).map(Number));
+          N.list = (N.list || []).filter((_, i) => !gone.has(i)); N.del = false; N.mark = {}; N.ask = false;
+          notesDraw(id); showToast('حُذفت الملاحظات', 'success'); return;
+        }
+        showToast((r && r.error) || 'تعذر الحذف', 'error');
+      } catch (e) { showToast(e.message, 'error'); }
     }
     async function notesLoad(id) {
       const N = NOTES[id]; if (!N) return;
@@ -6625,7 +6670,7 @@
         let box = card.querySelector('.fuDropBox');
         if (box) { box.remove(); return; }
         box = document.createElement('div'); box.className = 'fuDropBox rounded-xl border border-red-200 bg-red-50 p-2 space-y-1.5';
-        box.innerHTML = `<p class="text-[11px] font-extrabold text-red-800">سبب الانقطاع (يعود إلى القائمة إذا غاب ${sessionsHtml(AppState.fuDropAgain || 5)} أخرى)</p><div class="flex flex-wrap gap-1.5">` +
+        box.innerHTML = `<p class="text-[11px] font-extrabold text-red-800">سبب الانقطاع</p><div class="flex flex-wrap gap-1.5">` +
           FU_DROP_WHY.map(w => `<button type="button" class="px-2.5 py-1.5 rounded-lg bg-white border border-red-200 text-[11px] font-extrabold text-red-800 cursor-pointer">${escapeHtml(w)}</button>`).join('') + '</div>';
         box.querySelectorAll('button').forEach(w => w.onclick = () => {
           const why = w.textContent, n = note();
